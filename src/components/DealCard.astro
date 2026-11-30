@@ -122,8 +122,12 @@ const insSub = typeof instructorCoursesCount === "number"
   : (dealLang || deal.category || provider);
 
 const desc = String(deal.description || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() || "Master this in-demand skill with comprehensive training from industry experts.";
-const durationLabel = deal.duration ? formatDurationFull(String(deal.duration)) : "—";
-const durationShort = deal.duration ? formatDurationShort(String(deal.duration)) : "—";
+const rawDuration = String(deal.duration ?? "").trim();
+// Text durations like "5 practice tests" / "6 Practice Exams" can't be shortened to "Nh Nm",
+// so they need the full string rendered (and allowed to wrap) instead of being ellipsized.
+const isTextDuration = !!rawDuration && !/^[\d.]+\s*(?:h|hours?|m|minutes?)(?:\s*[\d.]+\s*(?:m|minutes?))?$/i.test(rawDuration);
+const durationLabel = rawDuration ? formatDurationFull(rawDuration) : "—";
+const durationShort = rawDuration ? (isTextDuration ? rawDuration : formatDurationShort(rawDuration)) : "—";
 const updatedLabel = deal.updatedAt ? formatMonthYear(deal.updatedAt) : (deal.createdAt ? formatMonthYear(deal.createdAt) : "Recently");
 const updatedRaw = String(deal.updatedAt || deal.createdAt || "");
 const updatedRel = updatedRaw ? formatRel(updatedRaw) : "";
@@ -242,7 +246,7 @@ const topicHref = subSlug ? `/topics/${subSlug}` : "";
       </div>
       <div class="cpn-stat">
         <dt class="sr-only">Content</dt>
-        <dd class="cpn-stat-val" title={durationLabel}>{durationShort}</dd>
+        <dd class:list={["cpn-stat-val", { "cpn-stat-val--full": isTextDuration }]} title={durationLabel}>{durationShort}</dd>
         <dd class="cpn-stat-label">content</dd>
       </div>
       <div class="cpn-stat">
@@ -412,7 +416,11 @@ const topicHref = subSlug ? `/topics/${subSlug}` : "";
   .cpn-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; min-width: 0; }
   .cpn-stat-val { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .cpn-stat-val time { color: inherit; }
-  .cpn-stat-label { margin: 0; font-size: 0.85rem; color: var(--muted); }
+  /* Non-time durations (e.g. "5 practice tests") are shown in full and wrap instead of being cut off. */
+  .cpn-stat-val--full {
+    white-space: normal; overflow: visible; text-overflow: clip;
+  }
+  .cpn-stat-label { margin: auto 0 0; font-size: 0.85rem; color: var(--muted); }
 
   .cpn-price {
     display: flex; align-items: baseline; justify-content: center; gap: 10px;
