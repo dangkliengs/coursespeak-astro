@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">CourseSpeak coupon verification record</title>
+  <desc id="heroDesc">A verification card showing course, price, coupon and checked-date fields, stamped verified.</desc>
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d12"/>
+      <stop offset="1" stop-color="#16130a"/>
+    </linearGradient>
+    <linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#D4AF37"/>
+      <stop offset="1" stop-color="#E8C547"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#heroBg)"/>
+  <circle cx="1060" cy="110" r="230" fill="#D4AF37" opacity="0.06"/>
+  <circle cx="130" cy="570" r="190" fill="#D4AF37" opacity="0.05"/>
+
+  <text x="90" y="108" fill="#D4AF37" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" letter-spacing="5">COURSESPEAK · EDITORIAL STANDARDS</text>
+  <text x="90" y="178" fill="#f2f4f6" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="800">Coupon Verification</text>
+  <text x="90" y="236" fill="#f2f4f6" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="800">Record</text>
+  <text x="90" y="278" fill="#9aa3ab" font-family="Arial, Helvetica, sans-serif" font-size="21">What we check before a deal is listed, and what a checked date really means.</text>
+
+  <rect x="90" y="322" width="1020" height="238" rx="18" fill="#11141a" stroke="#2a2f38" stroke-width="2"/>
+  <rect x="90" y="322" width="1020" height="8" rx="4" fill="url(#heroGold)"/>
+
+  <g font-family="Arial, Helvetica, sans-serif">
+    <circle cx="140" cy="382" r="14" fill="#16301f" stroke="#4ade80" stroke-width="2"/>
+    <path d="M133 382l5 5 9-10" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="172" y="389" fill="#f2f4f6" font-size="20" font-weight="700">Course</text>
+    <text x="420" y="389" fill="#9aa3ab" font-size="19">Title, instructor, category matched to Udemy</text>
+
+    <circle cx="140" cy="432" r="14" fill="#16301f" stroke="#4ade80" stroke-width="2"/>
+    <path d="M133 432l5 5 9-10" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="172" y="439" fill="#f2f4f6" font-size="20" font-weight="700">Price</text>
+    <text x="420" y="439" fill="#9aa3ab" font-size="19">$0.00 at checkout with the coupon applied</text>
+
+    <circle cx="140" cy="482" r="14" fill="#16301f" stroke="#4ade80" stroke-width="2"/>
+    <path d="M133 482l5 5 9-10" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="172" y="489" fill="#f2f4f6" font-size="20" font-weight="700">Coupon</text>
+    <text x="420" y="489" fill="#9aa3ab" font-size="19">Applied to the cart, not just advertised</text>
+
+    <circle cx="140" cy="532" r="14" fill="#2a2412" stroke="#D4AF37" stroke-width="2"/>
+    <path d="M140 526v7l5 3" fill="none" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="172" y="539" fill="#f2f4f6" font-size="20" font-weight="700">Checked date</text>
+    <text x="420" y="539" fill="#9aa3ab" font-size="19">A point-in-time record, shown on every listing</text>
+  </g>
+
+  <g transform="rotate(-12 965 440)">
+    <circle cx="965" cy="440" r="86" fill="none" stroke="#D4AF37" stroke-width="5" opacity="0.9"/>
+    <circle cx="965" cy="440" r="72" fill="none" stroke="#D4AF37" stroke-width="2" opacity="0.7"/>
+    <text x="965" y="432" fill="#D4AF37" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="800" text-anchor="middle">VERIFIED</text>
+    <text x="965" y="462" fill="#D4AF37" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="middle">POINT IN TIME</text>
+  </g>
+</svg>

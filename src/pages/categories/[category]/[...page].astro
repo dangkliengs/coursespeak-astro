@@ -1,13 +1,19 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import { readDeals, isDealAddedToday } from '../../lib/store';
-import DealCard from '../../components/DealCard.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { readDeals, isDealAddedToday } from '../../../lib/store';
+import DealCard from '../../../components/DealCard.astro';
+
+const PAGE_SIZE = 12;
 
 
 
 
 
 export async function getStaticPaths() {
+  // Local: Astro extracts getStaticPaths into its own chunk at build time,
+  // so frontmatter constants are not guaranteed to be in scope here.
+  const PAGE_SIZE = 12;
+
   function normName(raw?: string | null) {
     if (!raw) return undefined;
     let v = String(raw).trim();
@@ -30,10 +36,22 @@ export async function getStaticPaths() {
 
   const allDeals = await readDeals();
   const categories = [...new Set(allDeals.map(deal => normName(deal.category)).filter(cat => cat != null))];
-  return categories.map(category => ({
-    params: { category: slugifyCategory(category!) },
-    props: {}
-  }));
+  // Generate one real page per pagination step so ?page=N is not needed
+  // (query-param pagination cannot exist in a static build).
+  const seenSlugs = new Set<string>();
+  return categories.flatMap(category => {
+    const slug = slugifyCategory(category!);
+    if (seenSlugs.has(slug)) return [];
+    seenSlugs.add(slug);
+    const count = allDeals.filter(deal =>
+      deal.category && slugifyCategory(normName(deal.category)!) === slug
+    ).length;
+    const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+    return Array.from({ length: totalPages }, (_, i) => ({
+      params: { category: slug, page: i === 0 ? undefined : String(i + 1) },
+      props: {}
+    }));
+  });
 }
 
 function normName(raw?: string | null) {
@@ -56,9 +74,7 @@ function slugifyCategory(name: string) {
   return v;
 }
 
-const { category } = Astro.params;
-const urlParams = new URLSearchParams(Astro.url.search);
-const page = urlParams.get('page');
+const { category, page } = Astro.params;
 
 // Read all deals
 const allDeals = await readDeals();
@@ -75,8 +91,7 @@ const categoryDeals = allDeals.filter(deal => {
 });
 
 // Pagination
-const PAGE_SIZE = 12;
-const currentPage = parseInt(page || '1') || 1;
+const currentPage = Math.max(1, parseInt(page || '1') || 1);
 const startIndex = (currentPage - 1) * PAGE_SIZE;
 const endIndex = startIndex + PAGE_SIZE;
 const currentItems = categoryDeals.slice(startIndex, endIndex);
@@ -90,13 +105,13 @@ Array.from({ length: totalPages }, (_, i) => i + 1)
     if (idx > 0 && pageNum - arr[idx - 1] > 1) {
       pageItems.push({ type: 'ellipsis' });
     }
-    pageItems.push({ type: 'page', pageNum, href: `/categories/${category}?page=${pageNum}`, active: pageNum === currentPage });
+    pageItems.push({ type: 'page', pageNum, href: pageNum === 1 ? `/categories/${category}/` : `/categories/${category}/${pageNum}/`, active: pageNum === currentPage });
   });
 
 const displayName = categoryDeals.length > 0 ? normName(categoryDeals[0].category) || 'Courses' : 'Courses';
 const categoryName = displayName;
 const catBaseUrl = `https://coursespeak.com/categories/${category}/`;
-const catCanonical = currentPage > 1 ? `${catBaseUrl}?page=${currentPage}` : catBaseUrl;
+const catCanonical = currentPage > 1 ? `${catBaseUrl}${currentPage}/` : catBaseUrl;
 
 // Get related categories for internal linking
 const allCategories = [...new Set(allDeals.map(deal => normName(deal.category)).filter(Boolean))].filter(cat => cat !== categoryName);
@@ -135,8 +150,8 @@ else {
 
 <Layout title={`Best Free ${categoryName} Udemy Courses with Coupons (${currentMonth} ${currentYear})`} description={metaDescription} canonical={catCanonical} robots={currentPage > 1 ? "noindex, follow" : undefined}>
   <Fragment slot="head">
-    {currentPage > 1 && <link rel="prev" href={currentPage === 2 ? catBaseUrl : `${catBaseUrl}?page=${currentPage - 1}`} />}
-    {currentPage < totalPages && <link rel="next" href={`${catBaseUrl}?page=${currentPage + 1}`} />}
+    {currentPage > 1 && <link rel="prev" href={currentPage === 2 ? catBaseUrl : `${catBaseUrl}${currentPage - 1}/`} />}
+    {currentPage < totalPages && <link rel="next" href={`${catBaseUrl}${currentPage + 1}/`} />}
   </Fragment>
 
   <!-- Category Collection Schema -->
@@ -335,7 +350,7 @@ else {
       {totalPages > 1 && (
         <nav aria-label="Pagination" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", padding: "1.5rem 0", marginTop: "1.5rem", borderTop: "1px solid var(--border)" }}>
           {currentPage > 1 ? (
-            <a href={`/categories/${category}?page=${currentPage - 1}`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>← Prev</a>
+            <a href={currentPage - 1 === 1 ? `/categories/${category}/` : `/categories/${category}/${currentPage - 1}/`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>← Prev</a>
           ) : (
             <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--muted)", opacity: 0.4, padding: "0.4rem 0.85rem" }}>← Prev</span>
           )}
@@ -351,7 +366,7 @@ else {
             )}
           </div>
           {currentPage < totalPages ? (
-            <a href={`/categories/${category}?page=${currentPage + 1}`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>Next →</a>
+            <a href={`/categories/${category}/${currentPage + 1}/`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>Next →</a>
           ) : (
             <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--muted)", opacity: 0.4, padding: "0.4rem 0.85rem" }}>Next →</span>
           )}

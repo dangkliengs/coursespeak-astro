@@ -147,6 +147,10 @@ const jsonLd = {
   canonical={pageUrl}
   type="article"
   image={coverImageUrl}
+  imageWidth={imageWidth}
+  imageHeight={imageHeight}
+  publishedTime={`${date}T00:00:00Z`}
+  modifiedTime={`${date}T00:00:00Z`}
 >
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 

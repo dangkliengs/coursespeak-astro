@@ -17,6 +17,9 @@ interface Props {
   publishedTime?: string;
   /** ISO date for article:modified_time. */
   modifiedTime?: string;
+  /** Real pixel dimensions of the og:image (defaults to 1200×630). */
+  imageWidth?: number;
+  imageHeight?: number;
 }
 
 
@@ -31,6 +34,8 @@ const {
   keywords,
   publishedTime,
   modifiedTime,
+  imageWidth = 1200,
+  imageHeight = 630,
 } = Astro.props;
 
 const siteUrl = import.meta.env.SITE || "https://coursespeak.com";
@@ -57,6 +62,12 @@ const resolvedOgType = (() => {
   return ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "svg" ? "image/svg+xml" : "image/jpeg";
 })();
 const absoluteImageUrl = resolvedImage ? (resolvedImage.startsWith('http') ? resolvedImage : new URL(resolvedImage, siteUrl).href) : null;
+
+// Only advertise og:image dimensions we actually know: the 1200×630 default PNG,
+// generated SVG covers (always 1200×630), or explicit props from the page.
+// For remote course thumbnails we omit width/height instead of lying about them.
+const knownWidth = imageWidth ?? (useDefaultImage || resolvedImage.split('?')[0].toLowerCase().endsWith('.svg') ? 1200 : undefined);
+const knownHeight = imageHeight ?? (knownWidth === 1200 ? 630 : undefined);
 
 // Get current path for navigation active states
 const currentPath = Astro.url.pathname;
@@ -87,6 +98,7 @@ const siteNavLd = {
     {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
+    <link rel="alternate" type="application/rss+xml" title="CourseSpeak Blog RSS" href={new URL('/rss.xml', siteUrl).href} />
     <link rel="alternate" hreflang="en" href={canonicalURL} />
     <link rel="alternate" hreflang="x-default" href={canonicalURL} />
     {canonicalURL.includes('/deal/') && !canonicalURL.includes('.amp') && (
@@ -223,8 +235,8 @@ const siteNavLd = {
     <meta property="og:locale" content="en_US" />
     {absoluteImageUrl && <meta property="og:image" content={absoluteImageUrl} />}
     {absoluteImageUrl && <meta property="og:image:secure_url" content={absoluteImageUrl} />}
-    {absoluteImageUrl && <meta property="og:image:width" content="1200" />}
-    {absoluteImageUrl && <meta property="og:image:height" content="630" />}
+    {absoluteImageUrl && knownWidth && <meta property="og:image:width" content={String(knownWidth)} />}
+    {absoluteImageUrl && knownHeight && <meta property="og:image:height" content={String(knownHeight)} />}
 
     {absoluteImageUrl && <meta property="og:image:alt" content={title} />}
     {absoluteImageUrl && <meta property="og:image:type" content={resolvedOgType} />}
@@ -240,7 +252,7 @@ const siteNavLd = {
     {absoluteImageUrl && <meta property="twitter:image:alt" content={title} />}
 
     <!-- Additional Social Sharing Meta Tags -->
-    <meta property="article:author" content="Josh Smith" />
+    {type === 'article' && <meta property="article:author" content="Josh Smith" />}
     <meta property="article:publisher" content="https://coursespeak.com" />
 
     <!-- Optimized Font Loading for Core Web Vitals -->
@@ -593,17 +605,91 @@ const siteNavLd = {
         }
       }
 
+      .nav-toggle {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 167, 55, 0.3);
+        background: rgba(212, 167, 55, 0.06);
+        color: var(--brand);
+        cursor: pointer;
+        padding: 0;
+      }
+      .nav-toggle:hover { background: rgba(212, 167, 55, 0.12); }
+      .nav-toggle .icon-close { display: none; }
+      .nav-toggle[aria-expanded="true"] .icon-open { display: none; }
+      .nav-toggle[aria-expanded="true"] .icon-close { display: block; }
+
+      .mobile-menu {
+        display: none;
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+      }
+      .mobile-menu[hidden] { display: none !important; }
+      .mobile-menu-inner {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0.9rem 1.25rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+      .mobile-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0.7rem 0.8rem;
+        border-radius: 9px;
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.92rem;
+        border: 1px solid transparent;
+      }
+      .mobile-link:hover,
+      .mobile-link.active {
+        background: rgba(212, 167, 55, 0.1);
+        border-color: rgba(212, 167, 55, 0.25);
+        color: var(--brand);
+      }
+      .mobile-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(212,167,55,0.05);
+        border: 1px solid rgba(212, 167, 55, 0.25);
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-bottom: 0.5rem;
+      }
+      .mobile-search input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-size: 0.9rem;
+        outline: none;
+        min-width: 0;
+      }
+      .mobile-search button {
+        background: var(--brand);
+        color: var(--bg);
+        border: none;
+        border-radius: 7px;
+        padding: 5px 10px;
+        font-weight: 700;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+
       @media (max-width: 760px) {
-        .nav-links {
-          flex-wrap: nowrap;
-          overflow-x: auto;
-          scrollbar-width: none;
-          -ms-overflow-style: none;
-          padding-bottom: 2px;
-        }
-        .nav-links::-webkit-scrollbar {
-          display: none;
-        }
+        .nav-links { display: none !important; }
+        .nav-right .search-form { display: none; }
+        .nav-toggle { display: inline-flex; }
+        .mobile-menu { display: block; }
       }
 
       @media (max-width: 480px) {
@@ -789,8 +875,34 @@ const siteNavLd = {
               }}
             />
           </form>
+          <button
+            type="button"
+            class="nav-toggle"
+            id="navToggle"
+            aria-expanded="false"
+            aria-controls="mobileMenu"
+            aria-label="Open menu"
+          >
+            <svg class="icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
         </div>
       </nav>
+      <div class="mobile-menu" id="mobileMenu" hidden>
+        <div class="mobile-menu-inner">
+          <form action="/search" method="get" class="mobile-search" role="search">
+            <input type="text" name="q" placeholder="Search courses..." aria-label="Search courses" />
+            <button type="submit">Search</button>
+          </form>
+          <a href="/deals" class:list={["mobile-link", { active: currentPath === "/deals" }]}>Latest Coupons</a>
+          <a href="/blog" class:list={["mobile-link", { active: currentPath === "/blog" || currentPath.startsWith("/blog/") }]}>Daily Coupons</a>
+          <a href="/udemy-certification-vouchers" class:list={["mobile-link", { active: currentPath.includes("exam-vouchers") || currentPath.includes("certification-vouchers") }]}>Exam Vouchers</a>
+          <a href="/udemy-personal-plan" class:list={["mobile-link", { active: currentPath === "/udemy-personal-plan" }]}>Personal Plan</a>
+          <a href="/topics" class:list={["mobile-link", { active: currentPath === "/topics" || currentPath.startsWith("/topics/") }]}>Learning Topics</a>
+          <a href="/guides" class:list={["mobile-link", { active: currentPath === "/guides" || currentPath.startsWith("/guides/") }]}>Guides</a>
+          <a href="/faq" class:list={["mobile-link", { active: currentPath === "/faq" }]}>FAQ</a>
+        </div>
+      </div>
     </header>
 
     <!-- Breadcrumb Navigation -->
@@ -1080,37 +1192,34 @@ const siteNavLd = {
             <ul class="footer-list">
               <li><a href="/blog" class="footer-link footer-link-hot">Daily Coupons <span class="footer-badge">NEW</span></a></li>
               <li><a href="/deals" class="footer-link">Latest Coupons</a></li>
-              <li><a href="/udemy-personal-plan" class="footer-link">Personal Plan</a></li>
               <li><a href="/categories" class="footer-link">Course Categories</a></li>
-              <li><a href="/udemy-coupons-guide" class="footer-link">Coupon Guides</a></li>
+              <li><a href="/topics" class="footer-link">Learning Topics</a></li>
+              <li><a href="/guides" class="footer-link">Guides &amp; Buying Advice</a></li>
+              <li><a href="/faq" class="footer-link">FAQ</a></li>
               <li><a href="/how-to-redeem-coupon" class="footer-link">How to Redeem Coupons</a></li>
-              <li><a href="/popular" class="footer-link">Popular Courses</a></li>
-              <li><a href="/instructors" class="footer-link">Top Instructors</a></li>
-              <li><a href="/about" class="footer-link">About CourseSpeak</a></li>
             </ul>
           </div>
 
           <div>
-            <h4 class="footer-heading">Compare Platforms</h4>
+            <h4 class="footer-heading">Explore</h4>
             <ul class="footer-list">
               <li><a href="/platforms" class="footer-link">Platform Comparison Guide</a></li>
               <li><a href="/platforms/udemy-vs-coursera" class="footer-link">Udemy vs Coursera</a></li>
-              <li><a href="/platforms/udemy-vs-edx" class="footer-link">Udemy vs edX</a></li>
-              <li><a href="/platforms/udemy-vs-skillshare" class="footer-link">Udemy vs Skillshare</a></li>
-              <li><a href="/platforms/udemy-vs-pluralsight" class="footer-link">Udemy vs Pluralsight</a></li>
-              <li><a href="/platforms/udemy-vs-linkedin-learning" class="footer-link">Udemy vs LinkedIn Learning</a></li>
               <li><a href="/platforms/udemy-alternatives" class="footer-link">Udemy Alternatives</a></li>
+              <li><a href="/udemy-personal-plan" class="footer-link">Udemy Personal Plan</a></li>
+              <li><a href="/instructors" class="footer-link">Top Instructors</a></li>
+              <li><a href="/popular" class="footer-link">Popular Courses</a></li>
             </ul>
           </div>
 
           <div>
-            <h4 class="footer-heading">Exam Vouchers</h4>
+            <h4 class="footer-heading">Company &amp; Trust</h4>
             <ul class="footer-list">
               <li><a href="/udemy-certification-vouchers" class="footer-link">All Certification Vouchers</a></li>
-              <li><a href="/udemy-comptia-exam-vouchers" class="footer-link">CompTIA Exam Vouchers</a></li>
-              <li><a href="/udemy-aws-exam-vouchers" class="footer-link">AWS Exam Vouchers</a></li>
-              <li><a href="/udemy-microsoft-exam-vouchers" class="footer-link">Microsoft Exam Vouchers</a></li>
-              <li><a href="/udemy-linux-foundation-exam-vouchers" class="footer-link">Linux Foundation Vouchers</a></li>
+              <li><a href="/about" class="footer-link">About CourseSpeak</a></li>
+              <li><a href="/how-we-verify-udemy-coupons" class="footer-link">How We Verify Coupons</a></li>
+              <li><a href="/author/josh-smith" class="footer-link">About the Author</a></li>
+              <li><a href="/contact" class="footer-link">Contact Us</a></li>
             </ul>
           </div>
         </div>
@@ -1153,7 +1262,7 @@ const siteNavLd = {
             gap: "0.5rem",
             flexWrap: "wrap"
           }}>
-            {["Verified Coupons", "Update Daily", "4.8★ Rating", "24/7 Support"].map((text) => (
+            {["Verified Coupons", "Update Daily", "Checked Dates", "24/7 Support"].map((text) => (
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: "0.4rem",
                 padding: "0.35rem 0.85rem",
@@ -1313,6 +1422,43 @@ const siteNavLd = {
             });
         });
       }
+    </script>
+    <script>
+      (() => {
+        const toggle = document.getElementById('navToggle');
+        const menu = document.getElementById('mobileMenu');
+        if (!toggle || !menu) return;
+
+        const setOpen = (open: boolean) => {
+          toggle.setAttribute('aria-expanded', String(open));
+          toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          menu.hidden = !open;
+        };
+
+        toggle.addEventListener('click', () => setOpen(menu.hasAttribute('hidden')));
+
+        menu.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => setOpen(false));
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && !menu.hasAttribute('hidden')) {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+
+        document.addEventListener('click', (event) => {
+          if (menu.hasAttribute('hidden')) return;
+          const target = event.target;
+          if (!(target instanceof Node)) return;
+          if (!menu.contains(target) && !toggle.contains(target)) setOpen(false);
+        });
+
+        window.addEventListener('resize', () => {
+          if (window.innerWidth > 760 && !menu.hasAttribute('hidden')) setOpen(false);
+        });
+      })();
     </script>
   </body>
 </html>

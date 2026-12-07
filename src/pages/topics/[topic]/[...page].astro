@@ -1,11 +1,15 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import { readDeals, isDealAddedToday } from '../../lib/store';
-import DealCard from '../../components/DealCard.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { readDeals, isDealAddedToday } from '../../../lib/store';
+import DealCard from '../../../components/DealCard.astro';
+
+const PAGE_SIZE = 12;
 
 const decodeHtml = (str: string) => str.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 export async function getStaticPaths() {
+  // Local: Astro extracts getStaticPaths into its own chunk at build time.
+  const PAGE_SIZE = 12;
   const decodeHtml = (str: string) => str.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
   const allDeals = await readDeals();
   allDeals.forEach(deal => {
@@ -15,7 +19,8 @@ export async function getStaticPaths() {
   });
   const subcategories = [...new Set(allDeals.map(deal => deal.subcategory).filter(sub => sub != null && typeof sub === 'string'))];
   const seen = new Map();
-  return subcategories.map(subcategory => {
+  const entries: { slug: string; subcategory: string }[] = [];
+  for (const subcategory of subcategories) {
     try {
       let slug = subcategory.toLowerCase()
         .replace(/c\s*\+\+/g, 'cpp')
@@ -34,14 +39,18 @@ export async function getStaticPaths() {
         slug = dedupSlug;
       }
       seen.set(slug, subcategory);
-      return {
-        params: { topic: slug },
-        props: { originalTopic: subcategory }
-      };
-    } catch (e) {
-      return null;
-    }
-  }).filter(p => p != null);
+      entries.push({ slug, subcategory });
+    } catch (e) { /* skip unusable subcategory */ }
+  }
+  // One real page per pagination step (query-param pages don't exist in a static build).
+  return entries.flatMap(({ slug, subcategory }) => {
+    const count = allDeals.filter(deal => deal.subcategory === subcategory).length;
+    const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+    return Array.from({ length: totalPages }, (_, i) => ({
+      params: { topic: slug, page: i === 0 ? undefined : String(i + 1) },
+      props: { originalTopic: subcategory }
+    }));
+  });
 }
 
 function normName(raw?: string | null) {
@@ -64,10 +73,8 @@ function slugifyCategory(name: string) {
   return v;
 }
 
-const { topic: topicSlug } = Astro.params;
+const { topic: topicSlug, page } = Astro.params;
 const { originalTopic } = Astro.props;
-const urlParams = new URLSearchParams(Astro.url.search);
-const page = urlParams.get('page');
 
 const allDeals = await readDeals();
 allDeals.forEach(deal => {
@@ -113,8 +120,7 @@ const topicDeals = allDeals.filter(deal => {
   }
 });
 
-const PAGE_SIZE = 12;
-const currentPage = parseInt(page || '1') || 1;
+const currentPage = Math.max(1, parseInt(page || '1') || 1);
 const startIndex = (currentPage - 1) * PAGE_SIZE;
 const endIndex = startIndex + PAGE_SIZE;
 const currentItems = topicDeals.slice(startIndex, endIndex);
@@ -128,20 +134,19 @@ Array.from({ length: totalPages }, (_, i) => i + 1)
     if (idx > 0 && pageNum - arr[idx - 1] > 1) {
       pageItems.push({ type: 'ellipsis' });
     }
-    pageItems.push({ type: 'page', pageNum, href: pageNum === 1 ? `/topics/${topicSlug}/` : `/topics/${topicSlug}/?page=${pageNum}`, active: pageNum === currentPage });
+    pageItems.push({ type: 'page', pageNum, href: pageNum === 1 ? `/topics/${topicSlug}/` : `/topics/${topicSlug}/${pageNum}/`, active: pageNum === currentPage });
   });
 
 const displayName = topic.replace(/\b\w/g, l => l.toUpperCase());
 const topicName = displayName;
 
-// Self-referencing canonical: page 1 -> base with slash, page 2+ -> base + ?page=N
-// (Layout strips query by default, which caused ?page=2 to canonical to page 1 = Alternate)
+// Self-referencing canonical: page 1 -> base with slash, page 2+ -> base + N/
 const topicBaseUrl = `https://coursespeak.com/topics/${topicSlug}/`;
-const topicCanonical = currentPage > 1 ? `${topicBaseUrl}?page=${currentPage}` : topicBaseUrl;
+const topicCanonical = currentPage > 1 ? `${topicBaseUrl}${currentPage}/` : topicBaseUrl;
 const topicPrevUrl = currentPage > 1
-  ? (currentPage === 2 ? topicBaseUrl : `${topicBaseUrl}?page=${currentPage - 1}`)
+  ? (currentPage === 2 ? topicBaseUrl : `${topicBaseUrl}${currentPage - 1}/`)
   : null;
-const topicNextUrl = currentPage < totalPages ? `${topicBaseUrl}?page=${currentPage + 1}` : null;
+const topicNextUrl = currentPage < totalPages ? `${topicBaseUrl}${currentPage + 1}/` : null;
 
 // Get related subcategories (same category)
 const topicCategory = topicDeals.length > 0 ? normName(topicDeals[0].category) : null;
@@ -360,7 +365,7 @@ const faqs = [
       {totalPages > 1 && (
         <nav aria-label="Pagination" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", padding: "1.5rem 0", marginTop: "1.5rem", borderTop: "1px solid var(--border)" }}>
           {currentPage > 1 ? (
-            <a href={currentPage - 1 === 1 ? `/topics/${topicSlug}/` : `/topics/${topicSlug}/?page=${currentPage - 1}`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>← Prev</a>
+            <a href={currentPage - 1 === 1 ? `/topics/${topicSlug}/` : `/topics/${topicSlug}/${currentPage - 1}/`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>← Prev</a>
           ) : (
             <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--muted)", opacity: 0.4, padding: "0.4rem 0.85rem" }}>← Prev</span>
           )}
@@ -376,7 +381,7 @@ const faqs = [
             )}
           </div>
           {currentPage < totalPages ? (
-            <a href={`/topics/${topicSlug}/?page=${currentPage + 1}`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>Next →</a>
+            <a href={`/topics/${topicSlug}/${currentPage + 1}/`} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>Next →</a>
           ) : (
             <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--muted)", opacity: 0.4, padding: "0.4rem 0.85rem" }}>Next →</span>
           )}

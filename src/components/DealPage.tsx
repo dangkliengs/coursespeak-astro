@@ -3,7 +3,6 @@ import { useEffect, useRef, useMemo, useState } from 'react';
 import { renderMarkdownToHtml } from "../lib/markdown";
 import { extractDifficultyLevel, slugifyCategory } from "../lib/utils";
 import { createInstructorSlug, parseInstructors } from "../lib/instructors";
-import instructorsJson from "../data/instructors.json";
 import { buildFAQs } from "../lib/faqs";
 import ActionsPanel from "./ActionsPanel";
 import RelatedList from "./RelatedList";
@@ -36,15 +35,13 @@ interface Deal {
     faqs?: { q: string; a: string }[];
 }
 
-const instructorProfiles = instructorsJson as Record<string, { image?: string }>;
-
-function getInstructorImageUrl(name: string): string | undefined {
+function getInstructorImageUrl(name: string, images: Record<string, string>): string | undefined {
     const slug = createInstructorSlug(name);
     const normalized = slug.normalize("NFKD").replace(/[̀-ͯ]/g, "");
-    return instructorProfiles[slug]?.image ?? instructorProfiles[normalized]?.image;
+    return images[slug] ?? images[normalized];
 }
 
-export default function DealPage({ deal, relatedDeals = [] }: { deal: Deal, relatedDeals?: any[] }) {
+export default function DealPage({ deal, relatedDeals = [], instructorImages = {} }: { deal: Deal, relatedDeals?: any[], instructorImages?: Record<string, string> }) {
     const instructorsList = parseInstructors(deal.instructor);
 
     const bodyContent = deal.content || deal.description || "";
@@ -781,7 +778,7 @@ export default function DealPage({ deal, relatedDeals = [] }: { deal: Deal, rela
                             </p>
                             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                                 {instructorsList.map((name) => {
-                                    const instructorImg = getInstructorImageUrl(name);
+                                    const instructorImg = getInstructorImageUrl(name, instructorImages);
                                     return (
                                     <div key={name} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: "16px", overflow: "hidden" }}>
                                         <div style={{ padding: "1.5rem 1.5rem 1rem", display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "center" }}>

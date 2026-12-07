@@ -16,7 +16,7 @@
 [![Daily Blog](https://img.shields.io/badge/Daily_Coupon_Blog-Updated_Every_Day-6366F1?style=for-the-badge)](https://coursespeak.com/blog)
 [![Admin](https://img.shields.io/badge/Admin_Dashboard-Full_CRUD_Built_In-6D28D9?style=for-the-badge)](https://coursespeak.com)
 
-CourseSpeak.com is a high-performance Udemy coupon platform trusted by 150,000+ learners worldwide. Built with Astro 7.4, React, and Tailwind CSS — featuring a full admin dashboard, sub-second load times, and 1.5k verified free Udemy coupons across 12 categories and 409+ topics, updated daily. Featured in the Official Astro Showcase March 2026.
+CourseSpeak.com is a high-performance Udemy coupon platform trusted by learners worldwide. Built with Astro 7.4, React, and Tailwind CSS — featuring a full admin dashboard, sub-second load times, and 1.5k verified free Udemy coupons across 12 categories and 409+ topics, updated daily. Featured in the Official Astro Showcase March 2026.
 
 Get free Udemy courses at [coursespeak.com/deals](https://coursespeak.com/deals)
 
@@ -26,7 +26,7 @@ Get free Udemy courses at [coursespeak.com/deals](https://coursespeak.com/deals)
 
 [CourseSpeak](https://coursespeak.com) is one of the most trusted platforms for free Udemy coupons and 100% OFF Udemy deals. We source, verify, and publish hundreds of coupon codes every day — no expired codes, no spam, zero cost.
 
-- 150,000+ active learners worldwide trust [CourseSpeak](https://coursespeak.com) for free premium education
+- Active learners worldwide trust [CourseSpeak](https://coursespeak.com) for free premium education
 - 1.5K verified coupons live and updated daily at [coursespeak.com/deals](https://coursespeak.com/deals)
 - 100% verified — every coupon manually tested before publishing
 - 12 main categories covering IT & Software, Development, Business, Design, Finance, Marketing and more
@@ -147,7 +147,7 @@ Why are courses free? Udemy instructors release 100% OFF coupons to attract firs
 
 | Metric | Value |
 |---|---|
-| Active Learners | 150,000+ worldwide |
+| Checked Listings | Every deal shows a checked date |
 | Verified Deals | 1,502 in database |
 | Categories | 12 main categories |
 | Topic Pages | 409+ subcategories |
@@ -295,6 +295,6 @@ This repository and everything in it — including but not limited to the source
 
 ---
 
-Get 1.5K free Udemy courses with verified 100% OFF coupons at [CourseSpeak.com](https://coursespeak.com) — admin dashboard, Astro 7.4, trusted by 150,000+ learners, updated daily.
+Get 1.5K free Udemy courses with verified 100% OFF coupons at [CourseSpeak.com](https://coursespeak.com) — admin dashboard, Astro 7.4, updated daily.
 
 © 2026 CourseSpeak. All Rights Reserved.

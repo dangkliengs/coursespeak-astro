@@ -2,6 +2,8 @@
 import Layout from "../../layouts/Layout.astro";
 import { readDeals } from "../../lib/store";
 import { buildFAQs } from "../../lib/faqs";
+import { createInstructorSlug, parseInstructors } from "../../lib/instructors";
+import { getInstructorImageByName } from "../../lib/instructorProfiles";
 import DealPage from "../../components/DealPage";
 import type { Deal } from "../../types/deal";
 
@@ -72,6 +74,15 @@ const relatedDeals = (() => {
     )
     .slice(0, 4);
 })();
+
+// Only the instructor images for THIS deal are sent to the client island.
+// (Importing instructors.json inside DealPage.tsx shipped ~181 KB of data.)
+const instructorImages: Record<string, string> = {};
+for (const name of deal.instructor ? parseInstructors(deal.instructor) : []) {
+  const slug = createInstructorSlug(name);
+  const img = await getInstructorImageByName(name);
+  if (slug && img) instructorImages[slug] = img;
+}
 
 const discountPercentage = deal.originalPrice && deal.price && deal.originalPrice > deal.price
   ? Math.round(((deal.originalPrice - deal.price) / deal.originalPrice) * 100)
@@ -279,6 +290,6 @@ function extractSkills(deal: Deal): string {
         })
     } />
 
-    <DealPage client:load deal={deal} relatedDeals={relatedDeals} />
+    <DealPage client:load deal={deal} relatedDeals={relatedDeals} instructorImages={instructorImages} />
 
 </Layout>

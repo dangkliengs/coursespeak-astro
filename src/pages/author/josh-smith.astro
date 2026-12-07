@@ -1,0 +1,125 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getAvailableDates } from '../../lib/store';
+
+const canonicalUrl = 'https://coursespeak.com/author/josh-smith';
+const pageTitle = 'Josh Smith — Udemy Coupon Specialist | CourseSpeak';
+const pageDescription = 'Josh Smith is the Udemy coupon specialist behind CourseSpeak, with 8+ years of experience finding and verifying course deals for learners worldwide.';
+
+const profile = {
+  name: 'Josh Smith',
+  jobTitle: 'Udemy Coupon Specialist & Editor',
+  image: 'https://coursespeak.com/images/author.jpg',
+  sameAs: [
+    'https://www.linkedin.com/in/anandayuda/',
+    'https://x.com/courses_peak',
+    'https://www.facebook.com/CourseSpeakOfficial/',
+  ],
+};
+
+// Latest daily coupon roundups written by the author.
+const recentDates = (await getAvailableDates()).slice(0, 8);
+
+const profileLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'ProfilePage',
+      '@id': canonicalUrl,
+      url: canonicalUrl,
+      name: pageTitle,
+      description: pageDescription,
+      inLanguage: 'en-US',
+      mainEntity: { '@id': 'https://coursespeak.com/#author' },
+    },
+    {
+      '@type': 'Person',
+      '@id': 'https://coursespeak.com/#author',
+      name: profile.name,
+      jobTitle: profile.jobTitle,
+      url: canonicalUrl,
+      image: profile.image,
+      sameAs: profile.sameAs,
+      worksFor: { '@type': 'Organization', '@id': 'https://coursespeak.com/#organization', name: 'CourseSpeak', url: 'https://coursespeak.com' },
+      knowsAbout: ['Udemy coupons', 'Online course deals', 'Exam vouchers', 'Digital learning'],
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://coursespeak.com' },
+        { '@type': 'ListItem', position: 2, name: 'Author', item: canonicalUrl },
+      ],
+    },
+  ],
+};
+---
+
+<Layout title={pageTitle} description={pageDescription} canonical={canonicalUrl} type="profile">
+  <script type="application/ld+json" set:html={JSON.stringify(profileLd)} />
+
+  <div style="min-height:100vh;color:var(--text);">
+    <section style="padding:4rem 1rem 2rem;">
+      <div style="max-width:900px;margin:0 auto;display:flex;gap:2rem;align-items:center;flex-wrap:wrap;justify-content:center;text-align:center;">
+        <img
+          src="/images/author.jpg"
+          alt="Josh Smith, Udemy coupon specialist at CourseSpeak"
+          width="140"
+          height="140"
+          loading="eager"
+          decoding="async"
+          style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid rgba(212,167,55,0.45);"
+        />
+        <div style="max-width:560px;text-align:left;min-width:260px;">
+          <div style="font-size:0.75rem;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.4rem;">About the Author</div>
+          <h1 style="font-size:clamp(1.8rem,4.5vw,2.6rem);font-weight:800;margin:0 0 0.5rem;line-height:1.15;">Josh Smith</h1>
+          <p style="color:var(--brand);font-weight:700;margin:0 0 0.75rem;">{profile.jobTitle}</p>
+          <p style="color:var(--muted);line-height:1.7;margin:0 0 1rem;">
+            Josh is a Udemy coupon specialist with 8+ years of experience finding and verifying the best deals.
+            He has helped thousands of students save on premium courses through carefully curated coupon codes.
+            His mission: making high-quality education accessible and affordable for everyone.
+          </p>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <a href="https://www.linkedin.com/in/anandayuda/" target="_blank" rel="noopener noreferrer" style="padding:0.5rem 1rem;border-radius:8px;border:1px solid var(--brand);color:var(--brand);text-decoration:none;font-weight:700;font-size:0.9rem;">LinkedIn</a>
+            <a href="https://x.com/courses_peak" target="_blank" rel="noopener noreferrer" style="padding:0.5rem 1rem;border-radius:8px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-weight:700;font-size:0.9rem;">X</a>
+            <a href="https://www.facebook.com/CourseSpeakOfficial/" target="_blank" rel="noopener noreferrer" style="padding:0.5rem 1rem;border-radius:8px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-weight:700;font-size:0.9rem;">Facebook</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding:1rem 1rem 3rem;">
+      <div style="max-width:900px;margin:0 auto;">
+        <h2 style="font-size:1.2rem;font-weight:800;margin:0 0 1rem;">What Josh publishes on CourseSpeak</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;">
+          <a href="/blog" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem;text-decoration:none;color:inherit;">
+            <h3 style="margin:0 0 0.4rem;font-size:1rem;">Daily Udemy coupon roundups</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.9rem;line-height:1.6;">A fresh list of verified 100% off courses every day, grouped by category.</p>
+          </a>
+          <a href="/deals" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem;text-decoration:none;color:inherit;">
+            <h3 style="margin:0 0 0.4rem;font-size:1rem;">The full coupon catalogue</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.9rem;line-height:1.6;">Every active deal, searchable and filterable by category and topic.</p>
+          </a>
+          <a href="/how-we-verify-udemy-coupons" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem;text-decoration:none;color:inherit;">
+            <h3 style="margin:0 0 0.4rem;font-size:1rem;">Verification standards</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.9rem;line-height:1.6;">Exactly how a coupon is checked, listed, and removed when it dies.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding:0 1rem 4rem;">
+      <div style="max-width:900px;margin:0 auto;">
+        <h2 style="font-size:1.2rem;font-weight:800;margin:0 0 1rem;">Recent coupon roundups</h2>
+        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:0.6rem;">
+          {recentDates.map((date) => (
+            <li>
+              <a href={`/blog/top-udemy-coupons/${date}/`} style="display:block;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:0.9rem 1.2rem;text-decoration:none;color:var(--text);font-weight:600;">
+                Top Udemy Coupons — {new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </div>
+</Layout>

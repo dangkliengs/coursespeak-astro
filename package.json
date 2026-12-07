@@ -7,6 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "lint": "astro check",
+    "og:guides": "node scripts/generate-guide-images.mjs",
     "mode:dev": "node scripts/auto-switch.js dev",
     "mode:prod": "node scripts/auto-switch.js prod",
     "mode:status": "node scripts/auto-switch.js status",

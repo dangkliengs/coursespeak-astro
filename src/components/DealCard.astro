@@ -5,7 +5,8 @@ import { slugifyCategory } from '../lib/utils';
 import { getInstructorImageByName } from '../lib/instructorProfiles';
 import { getInstructorCourseCount } from '../lib/instructorCourseCounts';
 
-const { deal, eager = false, priority = false } = Astro.props;
+const { deal, eager = false, priority = false, layout = "card" } = Astro.props;
+const row = layout === "row";
 
 function formatCount(n: number) {
   if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
@@ -60,44 +61,22 @@ function formatRel(dateString: string) {
   return formatMonthYear(dateString);
 }
 
-function genRating(key: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
-  }
-  const r = (h >>> 0) / 0xffffffff;
-  const val = 4.5 + 0.3 * r;
-  return Math.round(val * 10) / 10;
-}
-
-function genStudents(key: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
-  }
-  const r = (h >>> 0) / 0xffffffff;
-  const min = 1000, max = 80000;
-  const val = Math.floor(min + (max - min) * Math.pow(r, 0.6));
-  return Math.round(val / 10) * 10;
-}
-
 // ===== Price / rating / title =====
-const key = String(deal.id || "");
+// Rating and student count MUST come from the source data. Never synthesize them:
+// fabricated numbers damage trust and can feed fake AggregateRating structured data.
 const p = typeof deal.price === "number" && isFinite(deal.price) && deal.price > 0 ? deal.price : 0;
 const opRaw = typeof deal.originalPrice === "number" && isFinite(deal.originalPrice) ? deal.originalPrice : 119.99;
 const op = opRaw > p ? opRaw : 119.99;
 const hasDiscount = op > p && p > 0;
 const discountPct = hasDiscount ? Math.round(100 - (p / op) * 100) : 0;
 const isFree = p === 0;
-const r = typeof deal.rating === "number" && isFinite(deal.rating) ? deal.rating : genRating(key);
+const r = typeof deal.rating === "number" && isFinite(deal.rating) ? deal.rating : null;
 const title = String(deal.title || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&apos;|&#8217;/g, "'").replace(/&ndash;|&#8211;/g, " & ").replace(/\s{2,}/g, " ").trim();
 const provider = (deal.provider || "Udemy").trim();
 const dealUrl = `/deal/${deal.id}`;
 const extUrl = String(deal.url || dealUrl).trim() || dealUrl;
 const isExternal = extUrl !== dealUrl;
-const studentsNum = typeof deal.students === "number" && isFinite(deal.students) && deal.students > 0 ? deal.students : genStudents(key);
+const studentsNum = typeof deal.students === "number" && isFinite(deal.students) && deal.students > 0 ? deal.students : null;
 const expISO = toISOorEmpty(deal.expiresAt);
 const updatedISO = toISOorEmpty(deal.updatedAt || deal.createdAt);
 
@@ -139,7 +118,7 @@ const categoryHref = catSlug ? `/categories/${catSlug}` : "";
 const topicHref = subSlug ? `/topics/${subSlug}` : "";
 ---
 
-<article class="cpn-card" itemscope itemtype="https://schema.org/Course">
+<article class:list={["cpn-card", { "cpn-row": row }]} itemscope itemtype="https://schema.org/Course">
   <meta itemprop="name" content={title} />
   <span itemprop="provider" itemscope itemtype="https://schema.org/Organization">
     <meta itemprop="name" content={provider} />
@@ -229,19 +208,23 @@ const topicHref = subSlug ? `/topics/${subSlug}` : "";
         )}
       </div>
     )}
-    <div class="cpn-stars" role="img" aria-label={`Rated ${r.toFixed(1)} out of 5`}>
-      <span class="cpn-stars-icons" aria-hidden="true">
-        {Array.from({ length: 1 }).map(() => (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-        ))}
-      </span>
-      <span class="cpn-stars-text" title={`${r.toFixed(1)} out of 5 · ${studentsNum.toLocaleString("en-US")} students`}>{r.toFixed(1)}</span>
-      <span class="cpn-stars-source" aria-hidden="true">(rating on Udemy)</span>
-    </div>
+    {r !== null ? (
+      <div class="cpn-stars" role="img" aria-label={`Rated ${r.toFixed(1)} out of 5`}>
+        <span class="cpn-stars-icons" aria-hidden="true">
+          {Array.from({ length: 1 }).map(() => (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          ))}
+        </span>
+        <span class="cpn-stars-text" title={studentsNum !== null ? `${r.toFixed(1)} out of 5 · ${studentsNum.toLocaleString("en-US")} students` : `${r.toFixed(1)} out of 5`}>{r.toFixed(1)}</span>
+        <span class="cpn-stars-source" aria-hidden="true">(rating on Udemy)</span>
+      </div>
+    ) : (
+      <div class="cpn-stars cpn-stars--empty">Rating not available</div>
+    )}
     <dl class="cpn-stats">
       <div class="cpn-stat">
         <dt class="sr-only">Students</dt>
-        <dd class="cpn-stat-val" title={`${studentsNum.toLocaleString("en-US")} students`}>{formatCount(studentsNum)}</dd>
+        <dd class="cpn-stat-val" title={studentsNum !== null ? `${studentsNum.toLocaleString("en-US")} students` : undefined}>{studentsNum !== null ? formatCount(studentsNum) : "—"}</dd>
         <dd class="cpn-stat-label">students</dd>
       </div>
       <div class="cpn-stat">
@@ -406,6 +389,7 @@ const topicHref = subSlug ? `/topics/${subSlug}` : "";
   .cpn-stars-icons { display: inline-flex; align-items: center; gap: 3px; color: var(--brand); }
   .cpn-stars-text { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
   .cpn-stars-source { color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; }
+  .cpn-stars--empty { color: var(--muted); font-size: 0.85rem; font-style: italic; }
 
   .cpn-stats {
     display: grid; grid-template-columns: 1fr 1fr 1fr;
@@ -439,6 +423,24 @@ const topicHref = subSlug ? `/topics/${subSlug}` : "";
   @media (max-width: 480px) {
     .cpn-media { height: 180px; }
     .cpn-stat-val { font-size: 0.95rem; }
+  }
+
+  /* Wide variant: same complete card, laid out horizontally */
+  .cpn-card.cpn-row {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    grid-template-areas: "head head" "media body";
+  }
+  .cpn-row .cpn-ins-header { grid-area: head; border-bottom: 1px solid var(--border); }
+  .cpn-row .cpn-media { grid-area: media; height: auto; min-height: 260px; }
+  .cpn-row .cpn-media a { height: 100%; }
+  .cpn-row .cpn-body { grid-area: body; text-align: left; }
+  .cpn-row .cpn-title { min-height: 0; }
+  .cpn-row .cpn-stats { max-width: 440px; }
+  @media (max-width: 700px) {
+    .cpn-card.cpn-row { display: flex; flex-direction: column; }
+    .cpn-row .cpn-media { min-height: 180px; }
+    .cpn-row .cpn-body { text-align: center; }
   }
 
   @media (prefers-reduced-motion: reduce) {

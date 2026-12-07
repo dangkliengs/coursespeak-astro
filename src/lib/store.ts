@@ -80,23 +80,61 @@ export function isDealAddedToday(deal: Pick<Deal, 'updatedAt' | 'createdAt'>): b
 
 /* ==================================================================== */
 
+/** Cache keyed on mtime+size so repeated reads during one build don't re-parse the file. */
+let dealsCache: { mtimeMs: number; size: number; deals: Deal[] } | null = null;
+
+/** Minimal integrity check: a deal must at least have an id and a title. */
+function isValidDeal(value: unknown): value is Deal {
+  if (!value || typeof value !== "object") return false;
+  const o = value as Record<string, unknown>;
+  const hasId = typeof o.id === "string" || typeof o.id === "number";
+  return hasId && typeof o.title === "string" && o.title.trim().length > 0;
+}
+
 export async function readDealsFromFile(): Promise<Deal[]> {
   try {
-    const buf = await fs.readFile(DEALS_FILE, "utf-8");
-    const data = JSON.parse(buf.replace(/^\uFEFF/, "")) as Deal[];
-    if (Array.isArray(data)) {
-      return data;
+    const stat = await fs.stat(DEALS_FILE);
+    if (dealsCache && dealsCache.mtimeMs === stat.mtimeMs && dealsCache.size === stat.size) {
+      return dealsCache.deals;
     }
+    const buf = await fs.readFile(DEALS_FILE, "utf-8");
+    const data: unknown = JSON.parse(buf.replace(/^\uFEFF/, ""));
+    if (!Array.isArray(data)) throw new Error("deals.json is not an array");
+
+    const valid: Deal[] = [];
+    const seen = new Set<string>();
+    let dropped = 0;
+    for (const item of data) {
+      if (!isValidDeal(item)) { dropped++; continue; }
+      const key = String(item.id);
+      if (seen.has(key)) { dropped++; continue; }
+      seen.add(key);
+      valid.push(item);
+    }
+    if (dropped > 0) console.warn(`[store] Dropped ${dropped} invalid or duplicate deal entries`);
+
+    dealsCache = { mtimeMs: stat.mtimeMs, size: stat.size, deals: valid };
+    return valid;
   } catch (error) {
     console.error('Error reading deals file:', error);
+    try {
+      const backup = await fs.readFile(DEALS_FILE + ".bak", "utf-8");
+      const data: unknown = JSON.parse(backup.replace(/^\uFEFF/, ""));
+      if (Array.isArray(data)) {
+        console.warn('[store] Recovered deals from .bak backup');
+        return data as Deal[];
+      }
+    } catch { /* no usable backup */ }
     return [];
   }
-  return [];
 }
 
 async function writeDealsToFile(all: Deal[]): Promise<void> {
   await fs.mkdir(DEALS_DIR, { recursive: true });
+  // Keep the previous version so a corrupt write can be recovered.
+  try { await fs.copyFile(DEALS_FILE, DEALS_FILE + ".bak"); } catch { /* first write */ }
   await fs.writeFile(DEALS_FILE, JSON.stringify(all, null, 2), "utf-8");
+  dealsCache = null;
 }
 
 function sortByRecency(deals: Deal[]): Deal[] {

@@ -1,0 +1,142 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const siteUrl = 'https://coursespeak.com';
+const canonicalUrl = `${siteUrl}/guides`;
+const pageTitle = 'Udemy Guides & Buying Advice | CourseSpeak';
+const pageDescription = 'Practical guides to Udemy coupons, pricing and subscriptions. Written for people who want to stop guessing whether a deal is worth it.';
+
+const guides = (await getCollection('guides', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+
+function readingTime(body?: string): number {
+  const words = body ? body.split(/\s+/).length : 0;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': ['WebPage', 'CollectionPage'],
+      '@id': canonicalUrl,
+      url: canonicalUrl,
+      name: pageTitle,
+      description: pageDescription,
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      inLanguage: 'en-US',
+      mainEntity: { '@id': `${canonicalUrl}#list` },
+    },
+    {
+      '@type': 'ItemList',
+      '@id': `${canonicalUrl}#list`,
+      name: 'Udemy guides',
+      numberOfItems: guides.length,
+      itemListElement: guides.map((g, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${siteUrl}/guides/${g.id}/`,
+        name: g.data.title,
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: canonicalUrl },
+      ],
+    },
+  ],
+};
+---
+
+<Layout title={pageTitle} description={pageDescription} canonical={canonicalUrl}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <div class="guides-root">
+    <div class="guides-wrap">
+      <header class="guides-header">
+        <p class="guides-eyebrow">Editorial</p>
+        <h1>Udemy <span class="guides-accent">Guides</span></h1>
+        <p class="guides-sub">Practical advice about coupons, pricing and subscriptions. No hype, no “10x your career” nonsense.</p>
+      </header>
+
+      {guides.length === 0 ? (
+        <p class="guides-empty">No guides published yet.</p>
+      ) : (
+        <div class="guides-grid">
+          {guides.map((guide) => (
+            <a href={`/guides/${guide.id}/`} class="guides-card">
+              {guide.data.image && (
+                <img
+                  src={guide.data.image}
+                  alt={guide.data.imageAlt || guide.data.title}
+                  width="480"
+                  height="240"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <div class="guides-card-body">
+                <div class="guides-card-meta">
+                  <time datetime={guide.data.pubDate.toISOString()}>{formatDate(guide.data.pubDate)}</time>
+                  <span>·</span>
+                  <span>{readingTime(guide.body)} min read</span>
+                </div>
+                <h2>{guide.data.title}</h2>
+                <p>{guide.data.description}</p>
+                {guide.data.tags.length > 0 && (
+                  <div class="guides-tags">
+                    {guide.data.tags.map((tag) => <span>{tag}</span>)}
+                  </div>
+                )}
+                <span class="guides-card-action">Read guide →</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div class="guides-cta">
+        <h2>Looking for free courses right now?</h2>
+        <p>Skip the reading and browse today’s working coupons.</p>
+        <a href="/deals" class="guides-btn">Browse Live Deals →</a>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .guides-root { padding: 3rem 1rem 4rem; color: var(--text); }
+    .guides-wrap { max-width: 64rem; margin: 0 auto; }
+    .guides-header { text-align: center; margin-bottom: 2.5rem; }
+    .guides-eyebrow { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; color: var(--brand); margin: 0 0 0.6rem; }
+    .guides-header h1 { font-size: clamp(2rem, 4.5vw, 2.8rem); font-weight: 800; margin: 0 0 0.6rem; }
+    .guides-accent { background: linear-gradient(135deg, var(--brand) 0%, hsl(35, 90%, 68%) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .guides-sub { color: var(--muted); max-width: 40rem; margin: 0 auto; line-height: 1.65; }
+    .guides-empty { color: var(--muted); text-align: center; }
+
+    .guides-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    @media (max-width: 760px) { .guides-grid { grid-template-columns: 1fr; } }
+
+    .guides-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; transition: transform 0.2s ease, border-color 0.2s ease; }
+    .guides-card:hover { transform: translateY(-3px); border-color: rgba(212, 167, 55, 0.45); }
+    .guides-card img { width: 100%; height: 190px; object-fit: cover; display: block; background: var(--bg-secondary); }
+    .guides-card-body { padding: 1.25rem 1.4rem 1.4rem; display: flex; flex-direction: column; gap: 0.55rem; flex: 1; }
+    .guides-card-meta { display: flex; gap: 0.4rem; flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .guides-card h2 { font-size: 1.1rem; font-weight: 800; margin: 0; line-height: 1.35; }
+    .guides-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.65; margin: 0; }
+    .guides-tags { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .guides-tags span { font-size: 0.68rem; font-weight: 700; color: var(--brand); background: rgba(212, 167, 55, 0.1); border: 1px solid rgba(212, 167, 55, 0.3); padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .guides-card-action { margin-top: auto; padding-top: 0.4rem; color: var(--brand); font-weight: 700; font-size: 0.85rem; }
+
+    .guides-cta { margin-top: 2.5rem; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.6rem; text-align: center; }
+    .guides-cta h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+    .guides-cta p { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+    .guides-btn { display: inline-block; padding: 0.75rem 1.5rem; border-radius: 9px; background: var(--brand); color: var(--bg); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+  </style>
+</Layout>

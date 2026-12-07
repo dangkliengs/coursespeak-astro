@@ -122,6 +122,7 @@ const jsonLd = {
   title={`Blog — Page ${safePage} of ${totalPages} | CourseSpeak`}
   description={`Daily Udemy coupon articles, page ${safePage}. Browse top free courses and verified discount codes by date.`}
   canonical={canonicalUrl}
+  robots="noindex, follow"
   image={`/api/blog-cover-feed.svg?v=${Date.now()}`}
 >
   <link rel="prev" href={safePage === 2 ? siteUrl + '/blog' : `${siteUrl}/blog/page/${safePage - 1}`} slot="head" />

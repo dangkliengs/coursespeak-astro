@@ -1,0 +1,213 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { readDeals } from '../lib/store';
+
+const siteUrl = 'https://coursespeak.com';
+const canonicalUrl = `${siteUrl}/faq`;
+const pageTitle = 'CourseSpeak FAQ — Free Udemy Coupons, Certificates & Vouchers (2026)';
+const pageDescription = 'Answers about free Udemy coupons: are they really 100% off, how long codes last, how to redeem, certificates, exam vouchers, the Personal Plan and refunds.';
+const keywords = 'coursespeak faq, free udemy coupons, 100% off udemy coupon, udemy coupon not working, udemy certificate free, udemy exam vouchers';
+const lastModified = new Date().toISOString().split('T')[0];
+
+const deals = await readDeals();
+const categoryCount = new Set(deals.map((d) => d.category).filter(Boolean)).size;
+
+type QA = { q: string; a: string };
+const groups: { title: string; note: string; items: QA[] }[] = [
+  {
+    title: 'Getting started',
+    note: 'What CourseSpeak is and what it costs.',
+    items: [
+      { q: 'What is CourseSpeak?', a: 'CourseSpeak is an independent catalogue of Udemy coupon deals. We collect 100% off and discounted courses, group them by category and topic, and publish a fresh roundup every day. We are not Udemy: you always enroll on Udemy itself.' },
+      { q: 'Is CourseSpeak free to use?', a: 'Yes, completely free. There is no paywall and no subscription for browsing coupons, categories, topics, instructors or the daily blog. The courses themselves are free when a 100% off coupon applies.' },
+      { q: 'Do I need an account or a credit card?', a: 'No account or credit card is needed on CourseSpeak. To enroll in a course you need a free Udemy account, and a 100% off coupon brings the checkout price to $0.00, so no card is required for that enrollment.' },
+      { q: 'Is CourseSpeak affiliated with Udemy?', a: 'No. CourseSpeak is an independent site. We use Udemy course data and participate in its affiliate program, but we have no official partnership and Udemy does not endorse or run this site.' },
+      { q: 'Are the coupons legal and safe?', a: 'Yes. We list publicly available instructor and platform coupons; we do not distribute cracked, pirated or unauthorized content. Always enroll through Udemy’s own checkout.' },
+    ],
+  },
+  {
+    title: 'Coupons and pricing',
+    note: 'Validity, expiry and what to do when a code dies.',
+    items: [
+      { q: 'Are the Udemy coupons really 100% free?', a: 'The coupons we list give 100% off the course price, so you pay nothing at checkout. Udemy controls the price, so confirm it shows $0.00 before enrolling. See the live list on the <a href="/deals">Deals page</a>.' },
+      { q: 'How long do Udemy coupon codes last?', a: 'It varies. Most instructor coupons run for a few days and many have enrollment caps, such as the first 1,000 students. Some are gone within hours. Enroll as soon as you find a course you want.' },
+      { q: 'Why did my coupon stop working?', a: 'The most common reasons are an expired campaign, a reached enrollment cap, a changed course price, or a region or new-account restriction. Don’t retry a dead code. Pick a newer deal and read the <a href="/how-to-redeem-coupon">redemption guide</a> for troubleshooting.' },
+      { q: 'How do I redeem a coupon?', a: 'Open a deal page, click the coupon or “Get deal” button, and Udemy opens with the discount applied. Complete enrollment there. The full walkthrough is in our <a href="/how-to-redeem-coupon">step-by-step guide</a>.' },
+      { q: 'Can I use coupons from any country?', a: 'Usually yes, but some codes are restricted by region or by account. The checkout on Udemy is the final word: if the discount does not apply, the code is not valid for your cart.' },
+      { q: 'Is there a refund if a coupon doesn’t work?', a: 'There is nothing to refund on a 100% off coupon because you pay nothing. For paid enrollments, Udemy’s own refund policy applies. If a code fails before checkout, just pick another deal.' },
+    ],
+  },
+  {
+    title: 'Courses, certificates and categories',
+    note: 'What you get after enrolling.',
+    items: [
+      { q: 'Do free courses include a certificate?', a: 'Courses enrolled through a 100% off coupon include the same benefits as paid enrollment: lifetime access, downloadable resources and an Udemy completion certificate when you finish.' },
+      { q: 'What categories of courses are available?', a: `Development, IT & Software, Design, Business, Marketing, Data Science and more, currently across ${categoryCount} categories. Browse <a href="/categories">all categories</a> or jump to a topic such as <a href="/topics">Python or AI</a>.` },
+      { q: 'How do I find courses in my language?', a: 'Each course listing shows the course language when Udemy provides it. You can also search by keyword on the <a href="/search">search page</a> or filter by category and topic.' },
+      { q: 'What are the exam voucher pages?', a: 'They cover certification-prep courses and discounted exam vouchers for AWS, Microsoft, CompTIA, Linux Foundation and others. Start at <a href="/udemy-certification-vouchers">all certification vouchers</a>. Exam prices and voucher availability are controlled by each certification provider.' },
+      { q: 'What is the Udemy Personal Plan?', a: 'It is Udemy’s subscription product, different from buying individual courses with a coupon. Our <a href="/udemy-personal-plan">Personal Plan breakdown</a> compares the cost and what you get. We don’t set Udemy’s prices.' },
+    ],
+  },
+  {
+    title: 'Trust and data',
+    note: 'How deals are verified and updated.',
+    items: [
+      { q: 'How often are deals updated?', a: 'The catalogue is refreshed daily, and the blog publishes a new roundup for each day. Expired codes are removed instead of being kept to inflate the list. See the <a href="/blog">daily archive</a>.' },
+      { q: 'How are coupons verified?', a: 'We check the course, the price and whether the coupon applies at checkout before listing a deal. Every listing shows a checked or updated date. Our <a href="/how-we-verify-udemy-coupons">verification methodology</a> explains exactly what that date does and does not promise.' },
+      { q: 'Does a checked date guarantee the coupon still works?', a: 'No. It records the last check, not a lifetime guarantee. Coupons can expire or hit their enrollment cap between checks, which is why the date is shown on every listing.' },
+      { q: 'Does CourseSpeak earn a commission?', a: 'Some links are affiliate links and may earn us a commission at no extra cost to you. Commissions do not change which courses are listed or the price you pay. Read the <a href="/affiliate-disclosure">affiliate disclosure</a>.' },
+      { q: 'How do I report a broken coupon or a wrong price?', a: 'Use the <a href="/contact">contact page</a>. Reported coupons get re-checked and are removed if they are dead. Price mismatches are checked against Udemy’s checkout, which is always the authoritative price.' },
+    ],
+  },
+];
+
+const faqs = groups.flatMap((g) => g.items);
+const stripHtml = (s: string) => s.replace(/<[^>]*>/g, '');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'FAQPage',
+      '@id': `${canonicalUrl}#faq`,
+      url: canonicalUrl,
+      name: pageTitle,
+      description: pageDescription,
+      inLanguage: 'en-US',
+      dateModified: lastModified,
+      author: { '@type': 'Person', '@id': `${siteUrl}/#author`, name: 'Josh Smith', url: `${siteUrl}/author/josh-smith/` },
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: stripHtml(f.a) },
+      })),
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${canonicalUrl}#webpage`,
+      url: canonicalUrl,
+      name: pageTitle,
+      description: pageDescription,
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      inLanguage: 'en-US',
+      dateModified: lastModified,
+      mainEntity: { '@id': `${canonicalUrl}#faq` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: 'FAQ', item: canonicalUrl },
+      ],
+    },
+  ],
+};
+---
+
+<Layout title={pageTitle} description={pageDescription} canonical={canonicalUrl} keywords={keywords} publishedTime="2025-01-01T00:00:00Z" modifiedTime={`${lastModified}T00:00:00Z`}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <div class="faq-root">
+    <div class="faq-wrap">
+
+      <header class="faq-header">
+        <p class="faq-eyebrow">Help Center</p>
+        <h1>CourseSpeak <span class="faq-accent">FAQ</span></h1>
+        <p class="faq-sub">Free Udemy coupons, certificates, vouchers and everything else people ask us.</p>
+        <p class="faq-meta">
+          By <a href="/author/josh-smith">Josh Smith</a>
+          <span>·</span>
+          Updated <time datetime={lastModified}>{lastModified}</time>
+          <span>·</span>
+          <span>{faqs.length} questions</span>
+        </p>
+      </header>
+
+      <nav class="faq-nav" aria-label="FAQ topics">
+        {groups.map((g) => <a href={`#${g.title.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{g.title}</a>)}
+      </nav>
+
+      {groups.map((g) => (
+        <section id={g.title.toLowerCase().replace(/[^a-z]+/g, '-')} class="faq-group">
+          <div class="faq-group-head">
+            <h2>{g.title}</h2>
+            <p>{g.note}</p>
+          </div>
+          <div class="faq-grid">
+            {g.items.map((f) => (
+              <article class="faq-card">
+                <h3>{f.q}</h3>
+                <p set:html={f.a} />
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <section class="faq-related">
+        <h2>Keep reading</h2>
+        <ul>
+          <li><a href="/how-we-verify-udemy-coupons">How we test and verify coupons</a></li>
+          <li><a href="/how-to-redeem-coupon">How to redeem a Udemy coupon</a></li>
+          <li><a href="/udemy-coupons-guide">Udemy coupons guide</a></li>
+          <li><a href="/udemy-personal-plan">Udemy Personal Plan explained</a></li>
+          <li><a href="/author/josh-smith">About the author</a></li>
+        </ul>
+      </section>
+
+      <div class="faq-cta">
+        <h2>Still stuck?</h2>
+        <p>Send us the course link and what you saw at checkout. We read every report.</p>
+        <div class="faq-cta-actions">
+          <a href="/contact" class="faq-btn">Contact CourseSpeak →</a>
+          <a href="/deals" class="faq-btn faq-btn-ghost">Browse Live Deals</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <style>
+    .faq-root { padding: 3rem 1rem 4rem; color: var(--text); }
+    .faq-wrap { max-width: 56rem; margin: 0 auto; }
+
+    .faq-header { text-align: center; margin-bottom: 1.5rem; }
+    .faq-eyebrow { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; color: var(--brand); margin: 0 0 0.6rem; }
+    .faq-header h1 { font-size: clamp(1.9rem, 4.5vw, 2.7rem); font-weight: 800; margin: 0 0 0.6rem; line-height: 1.15; }
+    .faq-accent { background: linear-gradient(135deg, var(--brand) 0%, hsl(35, 90%, 68%) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .faq-sub { color: var(--muted); font-size: 1rem; line-height: 1.65; max-width: 40rem; margin: 0 auto 0.75rem; }
+    .faq-meta { display: flex; gap: 0.4rem; justify-content: center; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); margin: 0; }
+    .faq-meta a { color: var(--brand); text-decoration: none; }
+    .faq-meta a:hover { text-decoration: underline; }
+
+    .faq-nav { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2.25rem; }
+    .faq-nav a { font-size: 0.82rem; font-weight: 700; color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--card); padding: 0.4rem 0.9rem; border-radius: 999px; }
+    .faq-nav a:hover { border-color: var(--brand); color: var(--brand); }
+
+    .faq-group { margin-bottom: 2.25rem; scroll-margin-top: 1.5rem; }
+    .faq-group-head { margin-bottom: 0.9rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+    .faq-group-head h2 { font-size: 1.15rem; font-weight: 800; margin: 0 0 0.2rem; }
+    .faq-group-head p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+    .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 700px) { .faq-grid { grid-template-columns: 1fr; } }
+    .faq-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem; }
+    .faq-card h3 { font-size: 0.95rem; font-weight: 800; margin: 0 0 0.5rem; line-height: 1.4; }
+    .faq-card p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.7; }
+    .faq-card a { color: var(--brand); text-decoration: none; }
+    .faq-card a:hover { text-decoration: underline; }
+
+    .faq-related { border-top: 1px dashed var(--border); padding-top: 1.25rem; margin-bottom: 2rem; }
+    .faq-related h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+    .faq-related ul { margin: 0; padding-left: 1.2rem; line-height: 1.9; }
+    .faq-related a { color: var(--brand); text-decoration: none; font-size: 0.9rem; }
+    .faq-related a:hover { text-decoration: underline; }
+
+    .faq-cta { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.6rem; text-align: center; }
+    .faq-cta h2 { margin: 0 0 0.4rem; font-size: 1.2rem; }
+    .faq-cta p { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+    .faq-cta-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    .faq-btn { padding: 0.75rem 1.5rem; border-radius: 9px; background: var(--brand); color: var(--bg); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+    .faq-btn-ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+  </style>
+</Layout>

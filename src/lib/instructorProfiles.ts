@@ -66,6 +66,7 @@ export interface InstructorEntry {
 /** Build instructor list from coursespeak deals + photo registry (for admin manager). */
 export interface InstructorListEntry extends InstructorEntry {
   count: number;
+  about?: string;
 }
 
 const profilesFile = path.join(process.cwd(), 'src', 'data', 'instructors.json');

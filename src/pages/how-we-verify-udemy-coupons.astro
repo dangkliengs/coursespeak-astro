@@ -1,0 +1,452 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { readDeals } from '../lib/store';
+
+const siteUrl = 'https://coursespeak.com';
+const canonicalUrl = `${siteUrl}/how-we-verify-udemy-coupons`;
+const pageTitle = 'How We Test & Verify Udemy Coupons (2026 Methodology) | CourseSpeak';
+const pageDescription = 'Our full verification methodology: where Udemy coupons come from, what we check before listing, what the checked date means, why coupons stop working, and how we remove dead codes.';
+const lastModified = new Date().toISOString().split('T')[0];
+
+// Real dataset stats, computed from the same deals.json the rest of the site uses.
+const deals = await readDeals();
+const now = Date.now();
+const liveDeals = deals.filter((d) => !d.expiresAt || new Date(d.expiresAt).getTime() > now);
+const expiring7 = liveDeals.filter((d) => {
+  if (!d.expiresAt) return false;
+  const t = new Date(d.expiresAt).getTime();
+  return t > now && t <= now + 7 * 86400000;
+}).length;
+const categoryCount = new Set(deals.map((d) => d.category).filter(Boolean)).size;
+const maxDiscount = deals.reduce((max, d) => {
+  if (!d.originalPrice || d.originalPrice <= 0 || d.price === undefined) return max;
+  return Math.max(max, Math.round(100 - (d.price / d.originalPrice) * 100));
+}, 0);
+const lastCheckedAt = deals.reduce((latest, d) => {
+  const t = new Date(d.updatedAt || d.createdAt || 0).getTime();
+  return t > latest ? t : latest;
+}, 0);
+const lastCheckedText = lastCheckedAt
+  ? new Date(lastCheckedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jakarta' })
+  : lastModified;
+
+const toc: [string, string][] = [
+  ['#quick-answer', 'Quick answer'],
+  ['#verified', 'What “verified” means'],
+  ['#process', 'Our review process'],
+  ['#sources', 'Where coupons come from'],
+  ['#checked-date', 'What the checked date means'],
+  ['#why-coupons-fail', 'Why a coupon stops working'],
+  ['#data-integrity', 'Data integrity'],
+  ['#corrections', 'Removal & corrections policy'],
+  ['#faq', 'Frequently asked questions'],
+];
+
+const pipeline = [
+  { n: '01', t: 'Collect the daily batch', d: 'Deals are gathered from the Udemy catalogue and instructor coupon campaigns. Each record keeps its source fields: title, instructor, category, price, original price, rating and student count when Udemy provides them, plus an expiry date when one exists.' },
+  { n: '02', t: 'Normalize without inventing', d: 'Titles and categories are cleaned for display. Metadata is copied from the source only. If a course has no rating or student count, the card shows nothing or a dash. We never generate ratings or enrollment numbers from an ID.' },
+  { n: '03', t: 'Check the price before listing', d: 'A coupon is only useful if the checkout price actually drops. We check that the coupon brings the course to $0.00, or the advertised discount, before it is published.' },
+  { n: '04', t: 'Publish with context', d: 'Every listing shows the price, the category, the expiry date when known, and when it was last updated. The daily blog roundup groups that day’s coupons by category so new deals are easy to find.' },
+  { n: '05', t: 'Re-check and refresh', d: 'Coupons are time-limited and often capped by enrollment count. The catalogue is refreshed daily, and reported coupons are re-checked. Deal pages show how recently an entry changed.' },
+  { n: '06', t: 'Remove dead codes', d: 'When a coupon is confirmed dead or past its expiry, it is dropped from the catalogue instead of lingering forever. The goal is a smaller list of working deals, not a bigger list of dead ones.' },
+];
+
+const checkedMeans = [
+  'The listing was checked on that date.',
+  'The price and coupon matched at that moment.',
+  'You can judge how fresh a deal is before clicking.',
+  'An older date is a signal to be more careful.',
+];
+const checkedDoesNotMean = [
+  'That the coupon will work forever.',
+  'That the deal is monitored every second.',
+  'That the price is locked for you.',
+  'That the enrollment limit is still open.',
+];
+
+const failReasons = [
+  { t: 'Enrollment cap reached', d: 'Many instructor coupons are limited to a set number of students. The code stays valid-looking but stops applying once the cap is hit.' },
+  { t: 'Instructor ended the campaign', d: 'An instructor can pause or delete a coupon at any time, even in the middle of the day.' },
+  { t: 'Udemy changed the price', d: 'Course prices and sitewide sales change constantly. A coupon that stacked with yesterday’s price may not stack with today’s.' },
+  { t: 'Account or region restrictions', d: 'Some codes only work for new accounts, specific countries, or specific carts.' },
+  { t: 'Coupon was retracted', d: 'Abusive or leaked codes are sometimes disabled by the platform or the instructor.' },
+];
+
+const faqs = [
+  { q: 'Are the coupons on CourseSpeak really free?', a: 'The coupons we list give 100% off the course price, so you pay nothing at checkout. Udemy controls the price, so always confirm it shows $0.00 before enrolling. No subscription or credit card is needed for a 100% off coupon.' },
+  { q: 'Does a checked date guarantee the coupon still works?', a: 'No. It is the timestamp of the last recorded check, not a lifetime guarantee. Coupons can expire, be revoked, or hit their enrollment cap between checks, which is exactly why the date is shown on the listing.' },
+  { q: 'How often is the catalogue updated?', a: 'The deal catalogue is refreshed daily and the blog publishes a roundup for each day. Individual coupons can still change between refreshes because Udemy and the instructor control them.' },
+  { q: 'Do you ever make up ratings or student numbers?', a: 'No. We only display rating and student counts that come from the source data. When those fields are missing, we show a dash or nothing rather than a generated number.' },
+  { q: 'Why do some courses have no rating or student count?', a: 'Because Udemy did not provide them for that course entry. New courses and niche courses often have no rating yet. We prefer an honest dash to a convincing-looking fake.' },
+  { q: 'What should I do if a coupon does not work?', a: 'Do not keep retrying a dead code. Pick a newer deal from the Deals page, read the redemption guide for troubleshooting, and report the broken coupon through the Contact page so we can re-check it.' },
+  { q: 'Are exam vouchers verified the same way?', a: 'Exam voucher pages cover certification-prep courses and voucher information for AWS, Microsoft, CompTIA, Linux Foundation and others. Voucher availability and exam prices are controlled by each certification provider, so always confirm on the provider’s official site.' },
+  { q: 'Does CourseSpeak earn a commission from these links?', a: 'Some links are affiliate links and may earn us a commission at no extra cost to you. Commissions do not change which courses we list or the price you pay. Our Affiliate Disclosure explains the details.' },
+];
+
+const ogImage = `${siteUrl}/images/how-we-verify-hero.svg`;
+const heroImage = '/images/how-we-verify-hero.svg';
+const pipelineImage = '/images/how-we-verify-pipeline.svg';
+const checkedImage = '/images/how-we-verify-checked-date.svg';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Article',
+      '@id': `${canonicalUrl}#article`,
+      headline: 'How We Test & Verify Udemy Coupons',
+      description: pageDescription,
+      url: canonicalUrl,
+      datePublished: '2025-01-01',
+      dateModified: lastModified,
+      inLanguage: 'en-US',
+      articleSection: 'Editorial standards',
+      author: { '@type': 'Person', '@id': `${siteUrl}/#author`, name: 'Josh Smith', url: `${siteUrl}/author/josh-smith/` },
+      publisher: { '@type': 'Organization', '@id': `${siteUrl}/#organization`, name: 'CourseSpeak', url: siteUrl },
+      image: [`${siteUrl}/images/how-we-verify-hero.svg`, `${siteUrl}/images/how-we-verify-pipeline.svg`, `${siteUrl}/images/how-we-verify-checked-date.svg`],
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${canonicalUrl}#faq`,
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${canonicalUrl}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: 'How We Verify Coupons', item: canonicalUrl },
+      ],
+    },
+  ],
+};
+---
+
+<Layout title={pageTitle} description={pageDescription} canonical={canonicalUrl} type="article" image={ogImage} imageWidth={1200} imageHeight={630} publishedTime="2025-01-01T00:00:00Z" modifiedTime={`${lastModified}T00:00:00Z`}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <div class="verify-root">
+    <article class="verify-article">
+
+      <header class="verify-header">
+        <p class="verify-eyebrow">Editorial Standards</p>
+        <h1>How We Test &amp; Verify Udemy Coupons <span class="verify-h1-sub">2026 methodology</span></h1>
+        <p class="verify-meta">
+          <span>By <a href="/author/josh-smith">Josh Smith</a>, Udemy Coupon Specialist</span>
+          <span>·</span>
+          <span>Updated <time datetime={lastModified}>{lastModified}</time></span>
+          <span>·</span>
+          <span>6 min read</span>
+        </p>
+        <p class="verify-intro">
+          Every listing on CourseSpeak carries a checked or updated date. This page is the long version of
+          what that means: what we actually check, where the deals come from, and what to do when a coupon
+          dies on you.
+        </p>
+      </header>
+
+      <figure class="verify-fig">
+        <img src={heroImage} alt="CourseSpeak coupon verification record showing course, price, coupon and checked-date fields" width="1200" height="630" loading="eager" fetchpriority="high" decoding="async" />
+        <figcaption>Our checks are recorded as a timestamp on each listing — a point-in-time record, not a lifetime guarantee.</figcaption>
+      </figure>
+
+      <section id="quick-answer" class="verify-quick">
+        <h2>Quick answer</h2>
+        <p>
+          Short version: we check the course, the price, and whether the coupon actually applies at checkout.
+          Each listing shows when it was last checked. That date is a timestamp, not a promise the coupon
+          still works when you click.
+        </p>
+        <div class="verify-quick-grid">
+          <div><strong>What we check</strong><span>Course, price, coupon, checkout</span></div>
+          <div><strong>What we show</strong><span>Checked date + final price</span></div>
+          <div><strong>What we can’t promise</strong><span>Lifetime coupon availability</span></div>
+        </div>
+      </section>
+
+      <nav class="verify-toc" aria-label="On this page">
+        <p class="verify-toc-title">On this page</p>
+        <ol>
+          {toc.map(([href, label]) => <li><a href={href}>{label}</a></li>)}
+        </ol>
+      </nav>
+
+      <section class="verify-stats" aria-label="Current dataset stats">
+        <div class="verify-stat"><div class="verify-stat-value">{deals.length.toLocaleString()}</div><div class="verify-stat-label">records in the current data set</div></div>
+        <div class="verify-stat"><div class="verify-stat-value">{liveDeals.length.toLocaleString()}</div><div class="verify-stat-label">not past their expiry date</div></div>
+        <div class="verify-stat"><div class="verify-stat-value">{expiring7}</div><div class="verify-stat-label">expiring within 7 days</div></div>
+        <div class="verify-stat"><div class="verify-stat-value">up to {maxDiscount}%</div><div class="verify-stat-label">largest discount in the set</div></div>
+        <div class="verify-stat"><div class="verify-stat-value">{categoryCount}</div><div class="verify-stat-label">categories covered</div></div>
+      </section>
+      <p class="verify-stats-note">
+        Stats are computed from the data available when this page was rendered. Newest recorded update: {lastCheckedText}.
+        Individual coupons and prices can change after that time.
+      </p>
+
+      <section id="verified">
+        <h2>What “verified” means on this site</h2>
+        <p>
+          A listing is marked <strong>verified</strong> when the coupon was checked and the stated price was
+          confirmed at checkout before publishing. The <strong>checked</strong> or <strong>updated</strong> date
+          on the listing shows when that happened.
+        </p>
+        <p>
+          Udemy coupons expire, get revoked, or quietly hit their redemption cap. So “verified” is a snapshot,
+          not a warranty. Verified today says nothing about tomorrow, which is exactly why we put the date next
+          to every deal.
+        </p>
+      </section>
+
+      <section id="process">
+        <h2>Our review process</h2>
+        <p>
+          Every listing goes through the same gauntlet: confirm the course, test the deal, publish it with
+          context, then re-check or pull it when things change. No shortcuts for the price step.
+        </p>
+        <ol class="verify-steps">
+          {pipeline.map((s) => (
+            <li class="verify-step">
+              <span class="verify-step-num">{s.n}</span>
+              <div>
+                <h3>{s.t}</h3>
+                <p>{s.d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <figure class="verify-fig">
+          <img src={pipelineImage} alt="CourseSpeak coupon review workflow: source, normalize, price check, publish, re-check and remove" width="1200" height="675" loading="lazy" decoding="async" />
+          <figcaption>The workflow: source the deal, normalize the data, confirm the checkout, publish with a date, and re-check or remove it later.</figcaption>
+        </figure>
+
+        <div class="verify-callout">
+          <strong>No real-time promise:</strong> we do not claim every coupon is monitored every second. Coupons can
+          expire or hit their cap between checks — that is exactly why the checked date is visible.
+        </div>
+      </section>
+
+      <section id="sources">
+        <h2>Where the coupons come from</h2>
+        <ul class="verify-list">
+          <li><strong>Udemy course catalogue.</strong> Course, instructor, category and pricing fields come from Udemy. We still check the deal at checkout before publishing.</li>
+          <li><strong>Instructor coupon campaigns.</strong> Instructors run limited 100% off campaigns for their own courses. Those codes are treated like any other deal and must pass the same price check.</li>
+          <li><strong>Udemy promotions.</strong> Some discounts come from Udemy sitewide sales rather than an instructor code. Those are listed as deals with the price we recorded.</li>
+        </ul>
+        <div class="verify-callout">
+          <strong>What we don’t do:</strong> we don’t buy, sell or trade codes, and we don’t keep a dead one
+          around just to make the catalogue look bigger.
+        </div>
+      </section>
+
+      <section id="checked-date">
+        <h2>What the checked date means</h2>
+        <p>
+          The checked date is when we last recorded an update. Use it to judge freshness: a deal checked
+          this morning is a safer bet than one from three weeks ago. What it can’t do is guarantee the coupon
+          survives your next checkout.
+        </p>
+
+        <figure class="verify-fig">
+          <img src={checkedImage} alt="What a checked date means and what it does not mean" width="1200" height="675" loading="lazy" decoding="async" />
+          <figcaption>A checked date records what we saw at a specific time. It cannot promise tomorrow’s price or coupon availability.</figcaption>
+        </figure>
+
+        <div class="verify-check-grid">
+          <div class="verify-check-card verify-check-good">
+            <h3>What it means</h3>
+            <ul>{checkedMeans.map((item) => <li>{item}</li>)}</ul>
+          </div>
+          <div class="verify-check-card verify-check-warn">
+            <h3>What it doesn’t mean</h3>
+            <ul>{checkedDoesNotMean.map((item) => <li>{item}</li>)}</ul>
+          </div>
+        </div>
+
+        <div class="verify-callout">
+          <strong>Trust the checkout:</strong> if the price on Udemy differs from the listing, the checkout is right.
+          <a href="/contact">Report the mismatch</a> so we can re-check it.
+        </div>
+      </section>
+
+      <section id="why-coupons-fail">
+        <h2>Why a coupon can stop working</h2>
+        <p>Nine times out of ten, a failed coupon is not your browser’s fault. These are the usual suspects:</p>
+        <ul class="verify-list">
+          {failReasons.map((item) => <li><strong>{item.t}.</strong> {item.d}</li>)}
+        </ul>
+        <div class="verify-callout">
+          <strong>What to do:</strong> don’t keep retrying a dead code. Return to the live list and pick a newer deal, or read the
+          <a href="/how-to-redeem-coupon">step-by-step redemption guide</a> for the full troubleshooting flow.
+        </div>
+      </section>
+
+      <section id="data-integrity">
+        <h2>Data integrity</h2>
+        <p>
+          A coupon site lives or dies on whether its numbers can be trusted. So our rule is boring and strict:
+          show what the source gives us, and nothing else. A dash is better than a convincing lie.
+        </p>
+        <ul class="verify-list">
+          <li><strong>No invented ratings or student counts.</strong> Missing fields show a dash or nothing.</li>
+          <li><strong>No fake discounts.</strong> The percentage off is calculated from the listed price and the original price, not from a fixed template.</li>
+          <li><strong>No silent duplicates.</strong> Repeated entries with the same ID are dropped from the data set rather than counted as separate deals.</li>
+          <li><strong>Expiry tracked when known.</strong> If Udemy exposes an expiry date, we carry it through to the listing.</li>
+        </ul>
+        <div class="verify-callout">
+          <strong>Straight talk:</strong> a coupon site that never shows a dead link probably isn’t checking.
+          Udemy moves too fast for a perfect list. What we can promise is that dead codes get pulled and that
+          nothing on a card is invented.
+        </div>
+      </section>
+
+      <section id="corrections">
+        <h2>Removal &amp; corrections policy</h2>
+        <ul class="verify-list">
+          <li><strong>A listing is no longer valid?</strong> When a coupon is confirmed dead, it is removed at the next update so dead codes don’t linger.</li>
+          <li><strong>An editorial page is wrong?</strong> Report it through the <a href="/contact">contact page</a>. Once confirmed, we correct it and bump the “updated” date.</li>
+          <li><strong>Pricing disputes.</strong> Prices on Udemy change constantly. The checked date defines what the recorded price refers to.</li>
+          <li><strong>Our relationship with Udemy.</strong> CourseSpeak is an independent affiliate. We may earn a commission when you enroll through our links, at no extra cost to you, as explained in our <a href="/affiliate-disclosure">affiliate disclosure</a>. Commissions never decide what gets listed.</li>
+        </ul>
+      </section>
+
+      <section id="faq">
+        <h2>Frequently asked questions <span class="verify-tag">{faqs.length} questions</span></h2>
+        <div class="verify-faqs">
+          {faqs.map((faq) => (
+            <details class="verify-faq">
+              <summary>{faq.q}</summary>
+              <p>{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <div class="verify-cta">
+        <h2>Browse listings with a visible checked date</h2>
+        <p>Every deal shows its price and how recently it changed. Confirm the final price on Udemy before you enroll.</p>
+        <div class="verify-cta-actions">
+          <a href="/deals" class="verify-btn">Browse Live Coupons →</a>
+          <a href="/how-to-redeem-coupon" class="verify-btn verify-btn-ghost">Redemption Guide</a>
+        </div>
+      </div>
+
+      <section class="verify-related">
+        <h2>Keep reading</h2>
+        <ul>
+          <li><a href="/how-to-redeem-coupon">How to redeem a Udemy coupon code</a></li>
+          <li><a href="/faq">CourseSpeak FAQ: free courses, expiry, certificates</a></li>
+          <li><a href="/udemy-coupons-guide">Udemy coupons guide: how coupons work and why they expire</a></li>
+          <li><a href="/author/josh-smith">About the author, Josh Smith</a></li>
+          <li><a href="/contact">Report a broken coupon or wrong price</a></li>
+        </ul>
+      </section>
+
+      <aside class="verify-author">
+        <img src="/images/author.jpg" alt="Josh Smith" width="64" height="64" loading="lazy" decoding="async" />
+        <div>
+          <p class="verify-author-name">Josh Smith</p>
+          <p class="verify-author-bio">Udemy coupon specialist with 8+ years of experience finding and verifying course deals. Writes the daily CourseSpeak coupon roundups. <a href="/author/josh-smith">Read the full profile →</a></p>
+        </div>
+      </aside>
+
+    </article>
+  </div>
+
+  <style>
+    .verify-root { padding: 3rem 1rem 4rem; }
+    .verify-article { max-width: 56rem; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+    .verify-eyebrow { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; color: var(--brand); margin: 0 0 0.6rem; }
+    .verify-header h1 { font-size: clamp(1.6rem, 4vw, 2rem); font-weight: 800; color: var(--text); margin: 0; line-height: 1.16; }
+    .verify-h1-sub { display: block; color: var(--muted); font-weight: 500; font-size: 0.62em; margin-top: 0.35rem; }
+    .verify-meta { font-size: 0.82rem; color: var(--muted); margin: 0.6rem 0 0; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .verify-meta a { color: var(--brand); text-decoration: none; }
+    .verify-meta a:hover { text-decoration: underline; }
+    .verify-intro { font-size: 0.95rem; color: var(--muted); line-height: 1.7; margin: 1rem 0 0; }
+
+    .verify-fig { margin: 0; }
+    .verify-fig img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); background: var(--card); }
+    .verify-fig figcaption { font-size: 0.78rem; color: var(--muted); line-height: 1.55; margin-top: 0.6rem; text-align: center; }
+
+    .verify-quick { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.35rem; }
+    .verify-quick h2 { font-size: 1rem; margin: 0 0 0.5rem; color: var(--text); }
+    .verify-quick p { font-size: 0.92rem; color: var(--muted); line-height: 1.7; margin: 0; }
+    .verify-quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.9rem; }
+    .verify-quick-grid div { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem; display: flex; flex-direction: column; gap: 0.2rem; }
+    .verify-quick-grid strong { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--brand); }
+    .verify-quick-grid span { font-size: 0.82rem; color: var(--text); }
+    @media (max-width: 640px) { .verify-quick-grid { grid-template-columns: 1fr; } }
+
+    .verify-toc { border: 1px dashed var(--border); border-radius: 12px; padding: 1rem 1.25rem; }
+    .verify-toc-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 0.5rem; }
+    .verify-toc ol { margin: 0; padding-left: 1.2rem; columns: 2; column-gap: 1.5rem; }
+    .verify-toc li { margin: 0.25rem 0; break-inside: avoid; }
+    .verify-toc a { color: var(--brand); text-decoration: none; font-size: 0.88rem; }
+    .verify-toc a:hover { text-decoration: underline; }
+    @media (max-width: 640px) { .verify-toc ol { columns: 1; } }
+
+    .verify-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6rem; }
+    .verify-stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 0.75rem; text-align: center; }
+    .verify-stat-value { font-size: 1.3rem; font-weight: 800; color: var(--brand); line-height: 1.1; }
+    .verify-stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.4; }
+    .verify-stats-note { font-size: 0.78rem; color: var(--muted); margin: -1.2rem 0 0; line-height: 1.6; }
+    @media (max-width: 720px) { .verify-stats { grid-template-columns: repeat(2, 1fr); } .verify-stats-note { margin-top: 0; } }
+
+    .verify-article section h2 { font-size: 1.25rem; font-weight: 800; color: var(--text); margin: 0 0 0.75rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+    .verify-article section p { color: var(--muted); line-height: 1.75; margin: 0 0 0.75rem; font-size: 0.95rem; }
+    .verify-article section p strong, .verify-list strong { color: var(--text); }
+    .verify-article section a { color: var(--brand); text-decoration: none; }
+    .verify-article section a:hover { text-decoration: underline; }
+
+    .verify-list { color: var(--muted); line-height: 1.75; font-size: 0.95rem; margin: 0 0 0.75rem; padding-left: 1.2rem; }
+    .verify-list li { margin-bottom: 0.45rem; }
+
+    .verify-steps { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.9rem; }
+    .verify-step { display: flex; gap: 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem; }
+    .verify-step-num { color: var(--brand); font-weight: 800; font-size: 1.1rem; line-height: 1.5; flex-shrink: 0; }
+    .verify-step h3 { margin: 0 0 0.35rem; font-size: 1rem; color: var(--text); }
+    .verify-step p { margin: 0; font-size: 0.9rem; color: var(--muted); line-height: 1.7; }
+
+    .verify-callout { background: rgba(212, 167, 55, 0.07); border: 1px solid rgba(212, 167, 55, 0.3); border-left: 3px solid var(--brand); border-radius: 8px; padding: 0.9rem 1.1rem; font-size: 0.88rem; color: var(--muted); line-height: 1.7; margin: 0.75rem 0; }
+    .verify-callout strong { color: var(--text); }
+
+    .verify-check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+    .verify-check-card { border-radius: 12px; padding: 1.1rem 1.25rem; border: 1px solid var(--border); background: var(--card); }
+    .verify-check-card h3 { margin: 0 0 0.6rem; font-size: 0.95rem; }
+    .verify-check-card ul { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.88rem; line-height: 1.7; }
+    .verify-check-good { border-color: rgba(74, 222, 128, 0.3); }
+    .verify-check-good h3 { color: hsl(142, 60%, 55%); }
+    .verify-check-warn { border-color: rgba(212, 167, 55, 0.3); }
+    .verify-check-warn h3 { color: var(--brand); }
+    @media (max-width: 640px) { .verify-check-grid { grid-template-columns: 1fr; } }
+
+    .verify-tag { font-size: 0.65rem; font-weight: 500; color: var(--muted); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em; margin-left: 0.4rem; vertical-align: middle; }
+    .verify-faqs { display: grid; gap: 0.5rem; }
+    .verify-faq { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1.1rem; }
+    .verify-faq summary { cursor: pointer; font-weight: 700; color: var(--text); font-size: 0.92rem; }
+    .verify-faq p { margin: 0.6rem 0 0; font-size: 0.88rem; color: var(--muted); line-height: 1.7; }
+
+    .verify-cta { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.6rem; text-align: center; }
+    .verify-cta h2 { margin: 0 0 0.5rem; font-size: 1.15rem; color: var(--text); }
+    .verify-cta p { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+    .verify-cta-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    .verify-btn { padding: 0.75rem 1.5rem; border-radius: 9px; background: var(--brand); color: var(--bg); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+    .verify-btn-ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+
+    .verify-related h2 { font-size: 1.05rem; margin: 0 0 0.6rem; color: var(--text); }
+    .verify-related ul { margin: 0; padding-left: 1.2rem; line-height: 1.9; }
+    .verify-related a { color: var(--brand); text-decoration: none; font-size: 0.9rem; }
+    .verify-related a:hover { text-decoration: underline; }
+
+    .verify-author { display: flex; gap: 1rem; align-items: flex-start; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem; }
+    .verify-author img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .verify-author-name { margin: 0 0 0.25rem; font-weight: 800; color: var(--text); }
+    .verify-author-bio { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+    .verify-author-bio a { color: var(--brand); text-decoration: none; }
+  </style>
+</Layout>

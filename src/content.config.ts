@@ -1,30 +1,23 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 
-const deals = defineCollection({
-  type: 'data',
+// Editorial guides live in src/content/guides (Markdown).
+// Note: the coupon catalogue is NOT a content collection. It is read from
+// src/data/deals.json through src/lib/store.ts, so /blog stays a daily coupon feed.
+const guides = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/guides' }),
   schema: z.object({
-    id: z.number(),
     title: z.string(),
     description: z.string(),
-    url: z.string().optional(),
+    pubDate: z.coerce.date(),
+    updatedAt: z.coerce.date().optional(),
+    author: z.string().default('Josh Smith'),
+    tags: z.array(z.string()).default([]),
     image: z.string().optional(),
-    category: z.string(),
-    subcategory: z.string().optional(),
-    price: z.string(),
-    originalPrice: z.string().optional(),
-    rating: z.number().optional(),
-    students: z.string().optional(),
-    duration: z.string().optional(),
-    instructor: z.string().optional(),
-    language: z.string().optional(),
-    level: z.string().optional(),
-    tags: z.array(z.string()).optional(),
-    featured: z.boolean().optional(),
-    slug: z.string().optional(),
-    createdAt: z.string().optional(),
-    updatedAt: z.string().optional(),
-    expiresAt: z.string().optional(),
+    imageAlt: z.string().optional(),
+    draft: z.boolean().default(false),
   }),
 });
 
-export const collections = { deals };
+export const collections = { guides };

@@ -33,6 +33,9 @@ jobs:
     - name: Switch to Production Mode
       run: npm run mode:prod
 
+    - name: Type check (astro check)
+      run: npm run lint
+
     - name: Build
       run: npm run build
       env:

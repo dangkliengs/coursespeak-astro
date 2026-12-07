@@ -1,5 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { readDeals } from "../lib/store";
+
+const deals = await readDeals();
+const totalCoupons = deals.length;
+const categoryCount = new Set(deals.map((d) => d.category).filter(Boolean)).size;
+const instructorCount = new Set(deals.map((d) => d.instructor).filter(Boolean)).size;
 
 const canonicalUrl = "https://coursespeak.com/about";
 const pageTitle = "About CourseSpeak — Free Udemy Coupons & Verified Deals";
@@ -51,7 +57,7 @@ const lastModified = new Date().toISOString().split('T')[0];
           <span style={{ color:"var(--text)" }}>Making Education Accessible for Everyone</span>
         </h1>
         <p style={{ color:"var(--muted)",fontSize:"1rem",maxWidth:"720px",margin:"0 auto 1.5rem",lineHeight:1.6 }}>
-          Founded in 2023, CourseSpeak helps <strong style={{ color:"var(--text)" }}>150K+ learners</strong> access premium online courses for free through verified Udemy coupons. Our mission is simple: remove financial barriers so anyone, anywhere can learn from the best.
+          CourseSpeak helps learners access premium online courses for free through verified Udemy coupons. Our mission is simple: remove financial barriers so anyone, anywhere can learn from the best.
         </p>
         <img src="/images/about-coursespeak.png" alt="About CourseSpeak mission graphic showing free Udemy coupons and verified deals" width="1200" height="600" loading="eager" decoding="async" style={{ width:"100%",height:"auto",maxWidth:"900px",borderRadius:"14px",border:"1px solid var(--border)",margin:"1.5rem auto 0",display:"block" }} />
         <div style={{ display:"flex",gap:"1rem",justifyContent:"center",flexWrap:"wrap",marginTop:"1.5rem" }}>
@@ -78,7 +84,7 @@ const lastModified = new Date().toISOString().split('T')[0];
             <h3 style={{ color:"var(--text)",fontSize:"1.05rem",fontWeight:700,margin:"1rem 0 0.4rem" }}>Quality first</h3>
             <p>We curate only high-quality courses from reputable instructors. Every coupon is tested and verified, and we reject stale or abandoned courses. Learn the full method in our Udemy coupons guide.</p>
             <h3 style={{ color:"var(--text)",fontSize:"1.05rem",fontWeight:700,margin:"1rem 0 0.4rem" }}>Community focused</h3>
-            <p>150K+ learners across 180+ countries. Their wins inspire others to pursue goals without financial barriers; read real examples on our <a href="/success-stories" style={{ color:"var(--brand)", textDecoration:"underline" }}>success stories</a> page.</p>
+            <p>Learner wins inspire others to pursue goals without financial barriers; read real examples on our <a href="/success-stories" style={{ color:"var(--brand)", textDecoration:"underline" }}>success stories</a> page.</p>
           </section>
 
           <section id="numbers" style="margin-bottom:3rem;">
@@ -86,7 +92,7 @@ const lastModified = new Date().toISOString().split('T')[0];
             <p>
               These figures reflect the trust our community places in CourseSpeak as a source of verified free Udemy coupons and quality course deals. Each number is revisited daily as new deals are verified.
             </p>
-            <p><strong>150K+ happy learners</strong> have found free courses through CourseSpeak, while <strong>50K+ free courses</strong> have been featured with coupons updated around the clock. The platform serves <strong>180+ countries</strong> and maintains a <strong>4.8★ average rating</strong>, reflecting the <strong>100% verified coupon</strong> standard we hold on every listing.</p>
+            <p><strong>{totalCoupons.toLocaleString()} verified coupons</strong> across <strong>{categoryCount} categories</strong> from <strong>{instructorCount} instructors</strong>, updated daily. Every listing is checked and dated, and ratings or student counts are shown only when Udemy provides them.</p>
           </section>
 
           <section id="verify" style="margin-bottom:3rem;">
@@ -115,7 +121,7 @@ const lastModified = new Date().toISOString().split('T')[0];
             <p><strong>2023.</strong> Launched with a hand-curated list of verified free Udemy coupons and a mission to remove paywalls for every learner.</p>
             <p><strong>2024.</strong> Crossed 100K learners, introduced automated coupon verification and added category-level filters across categories.</p>
             <p><strong>2025.</strong> Scaled to 50K+ featured courses, added a verification engine and expanded platform comparisons.</p>
-            <p><strong>2026.</strong> 150K+ learners across 180+ countries with daily updates and a public success stories hub.</p>
+            <p><strong>2026.</strong> Daily updates and a public success stories hub.</p>
           </section>
 
           <section id="outcomes" style="margin-bottom:3rem;">
@@ -135,7 +141,7 @@ const lastModified = new Date().toISOString().split('T')[0];
 
           <section id="faq" style="margin-bottom:2rem;">
             <h2 class="section-heading">Frequently asked questions</h2>
-            <p><strong>What makes CourseSpeak different?</strong> 100% verified coupons, daily updates, premium-quality filtering (4.5★+ courses only) and a community of 150K+ learners. Every coupon is tested before publishing.</p>
+            <p><strong>What makes CourseSpeak different?</strong> 100% verified coupons, daily updates, and a clear checked date on every listing. Every coupon is checked before publishing.</p>
             <p><strong>Is CourseSpeak really free?</strong> Yes. CourseSpeak is completely free, and affiliate relationships never influence which courses we feature. Read the full <a href="/affiliate-disclosure" style={{ color:"var(--brand)", textDecoration:"underline" }}>affiliate disclosure</a>.</p>
             <p><strong>How often are new deals added?</strong> Fresh coupons are added every day, with 50K+ courses featured and deals refreshed throughout the year.</p>
             <p><strong>Do free courses include certificates?</strong> Yes. Most featured free courses include completion certificates and lifetime access to premium features.</p>
@@ -144,7 +150,7 @@ const lastModified = new Date().toISOString().split('T')[0];
 
           <div style={{ background:"var(--card)",border:"1px solid var(--border)",borderRadius:"12px",padding:"2rem",textAlign:"center",marginTop:"2rem" }}>
             <h2 style={{ fontSize:"1.3rem",fontWeight:800,color:"var(--text)",marginBottom:"0.5rem" }}>Ready to start learning?</h2>
-            <p style={{ color:"var(--muted)",fontSize:"0.9rem",marginBottom:"1.5rem",maxWidth:"480px",margin:"0 auto 1.5rem",lineHeight:1.6 }}>Join 150K+ learners who transformed their careers with free premium courses from CourseSpeak.</p>
+            <p style={{ color:"var(--muted)",fontSize:"0.9rem",marginBottom:"1.5rem",maxWidth:"480px",margin:"0 auto 1.5rem",lineHeight:1.6 }}>Join learners who transformed their careers with free premium courses from CourseSpeak.</p>
             <div style={{ display:"flex",gap:"0.75rem",justifyContent:"center",flexWrap:"wrap" }}>
               <a href="/deals" style={{ display:"inline-flex",alignItems:"center",gap:"0.5rem",padding:"0.75rem 1.75rem",background:"var(--brand)",color:"var(--bg)",textDecoration:"none",borderRadius:"8px",fontWeight:700,fontSize:"0.9rem" }}>Browse Free Courses</a>
               <a href="/platforms" style={{ display:"inline-flex",alignItems:"center",gap:"0.5rem",padding:"0.75rem 1.75rem",color:"var(--text)",textDecoration:"none",borderRadius:"8px",fontWeight:700,fontSize:"0.9rem",border:"2px solid var(--border)" }}>Compare Platforms</a>
