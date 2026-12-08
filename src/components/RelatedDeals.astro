@@ -1,0 +1,36 @@
+---
+import DealCard from './DealCard.astro';
+
+interface Props {
+  deals: any[];
+  category?: string;
+  provider?: string;
+}
+
+const { deals = [], category, provider = 'Udemy' } = Astro.props;
+---
+
+{deals.length > 0 && (
+  <section aria-labelledby="related-heading" style={{ borderTop: "1px solid var(--border)", paddingTop: "2rem", marginTop: "2rem" }}>
+    <h2 id="related-heading" style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.5rem" }}>
+      More {category || provider} Courses You Might Like
+    </h2>
+    <p style={{ fontSize: "0.9rem", color: "var(--muted)", marginBottom: "1.5rem" }}>
+      Similar {provider} courses in {category || "this category"} with verified coupons, checked before listing.
+    </p>
+    <div class="related-grid">
+      {deals.map((d) => <DealCard deal={d} />)}
+    </div>
+  </section>
+)}
+
+<style>
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+  }
+  @media (max-width: 600px) {
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>

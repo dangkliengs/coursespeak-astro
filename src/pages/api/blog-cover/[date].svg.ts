@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { buildBlogCoverSvg, formatBlogDateLabel } from '../../../lib/blogCoverSvg';
-import { getAvailableDates } from '../../../lib/store.js';
+import { getAvailableDates, getDeals } from '../../../lib/store.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -13,13 +13,14 @@ export async function getStaticPaths() {
   }));
 }
 
-export const GET: APIRoute = ({ params }) => {
+export const GET: APIRoute = async ({ params }) => {
   const date = params.date;
   if (!date || !ISO.test(date)) {
     return new Response('Not found', { status: 404 });
   }
   const label = formatBlogDateLabel(date);
-  const svg = buildBlogCoverSvg({ dateLabel: label });
+  const deals = await getDeals({ date });
+  const svg = buildBlogCoverSvg({ dateLabel: label, count: deals.length });
   return new Response(svg, {
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',

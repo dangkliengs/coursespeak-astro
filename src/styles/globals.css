@@ -8,6 +8,7 @@
   --muted: #6b758f;
   --muted-light: #525c75;
   --brand: #D4AF37;
+  --brand-gradient: linear-gradient(135deg, #D4AF37 0%, #E8C547 100%);
   --brand-hover: #C5A028;
   --brand-soft: rgba(212, 167, 55, 0.12);
   --brand-glow: rgba(212, 167, 55, 0.22);

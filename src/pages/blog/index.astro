@@ -1,94 +1,56 @@
 ---
-import { Image } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
-import { getAvailableDates, readDealsFromFile } from '../../lib/store.js';
+import { getAvailableDates, getDeals, readDealsFromFile } from '../../lib/store.js';
 
 const siteUrl = "https://coursespeak.com";
 const ARTICLES_PER_PAGE = 12;
+
 function jakartaDateString(dateValue = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(dateValue);
 }
+
 const today = jakartaDateString();
 const dates = await getAvailableDates();
 const totalPages = Math.max(1, Math.ceil(dates.length / ARTICLES_PER_PAGE));
 const page1Dates = dates.slice(0, ARTICLES_PER_PAGE);
+const allDeals = await readDealsFromFile();
+const categoryCount = new Set(allDeals.map((d) => d.category).filter(Boolean)).size;
 
-const allDealsForImages = await readDealsFromFile();
-const dateImageMap: Record<string, string> = {};
-for (const deal of allDealsForImages) {
-  if (!deal.image) continue;
-  const dealDate = new Date(deal.updatedAt ?? deal.createdAt ?? 0);
-  const dateStr = dealDate.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-  if (!dateImageMap[dateStr]) {
-    dateImageMap[dateStr] = deal.image;
-  }
-}
+const articles = await Promise.all(page1Dates.map(async (date, index) => {
+  const d = new Date(`${date}T12:00:00.000Z`);
+  const shortLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const dayDeals = await getDeals({ date });
+  const cats = [...new Set(dayDeals.map((x) => x.category).filter(Boolean))] as string[];
+  const topCats = cats.slice(0, 3);
+  const categoryText = topCats.length
+    ? `${topCats.join(', ')}${cats.length > 3 ? ` and ${cats.length - 3} more` : ''}`
+    : 'top rated online courses';
+  const excerpt = date === today
+    ? `Today's 100% off Udemy codes — ${dayDeals.length} free courses across ${categoryText}.`
+    : `${dayDeals.length} verified 100% off Udemy coupons from ${shortLabel}, grouped by category — ${categoryText}.`;
 
-const excerptTemplates = [
-  (label: string) => `Browse ${label}'s verified 100% off codes — programming, design, and business courses in one place.`,
-  (label: string) => `Fresh batch of free Udemy courses from that day, grouped by category and sorted by rating.`,
-  (label: string) => `That day's top-rated free courses and tested Udemy coupons. Open the article to filter by category.`,
-  (label: string) => `All Udemy deals we published on ${label}. Development, Design, Marketing, and more.`,
-  (label: string) => `Verified discount codes and free courses for ${label}. Click through to see the full list by category.`,
-  (label: string) => `That date's curated Udemy coupons — 100% off and free courses, all verified before listing.`,
-  (label: string) => `See what was live on ${label}: free Udemy courses and working coupon codes, grouped by topic.`,
-  (label: string) => `Full rundown of ${label}'s Udemy deals. Top courses by rating and category inside the article.`,
-  (label: string) => `Daily roundup for ${label}. Open to browse free courses and coupon links that were updated that day.`,
-  (label: string) => `Udemy coupons and free courses from that day. Article includes category filters and direct links.`,
-];
-
-const articles = page1Dates.map((date, index) => {
-  const d = new Date(date);
-  const shortLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-  const isTodayArticle = date === today;
-  const isYesterday = index === 1 && page1Dates[0] === today;
-  let excerpt: string;
-  if (isTodayArticle) {
-    excerpt = "Today's top free Udemy courses and verified 100% off coupons.";
-  } else if (isYesterday) {
-    excerpt = "Yesterday's verified Udemy coupons and free courses. Still-valid deals from the latest batch.";
-  } else {
-    const template = excerptTemplates[index % excerptTemplates.length];
-    excerpt = template(shortLabel);
-  }
-  const hasUdemyImg = !!dateImageMap[date];
   return {
     date,
     shortLabel,
     title: `Top Udemy Coupons — ${shortLabel}`,
     url: `${siteUrl}/blog/top-udemy-coupons/${date}/`,
     excerpt,
-    coverImage: dateImageMap[date] || `/api/blog-cover/${date}.svg?version=${date}`,
-    imageWidth: hasUdemyImg ? 480 : 1200,
-    imageHeight: hasUdemyImg ? 270 : 630,
+    count: dayDeals.length,
+    categoryLabel: cats[0] || 'Udemy',
+    readingMins: Math.max(3, Math.ceil(dayDeals.length / 8)),
+    coverImage: `/api/blog-cover/${date}.svg?v=${date}`,
+    isToday: date === today,
+    isYesterday: index === 1 && dates[0] === today,
   };
-});
+}));
 
 const faqs = [
-  {
-    q: "What is the CourseSpeak blog?",
-    a: "The CourseSpeak blog is a daily-updated list of Udemy coupon articles. Each article shows the top free Udemy courses and verified discount codes for that specific date.",
-  },
-  {
-    q: "How often are new Udemy coupon articles published?",
-    a: "We publish a new article every day. Each post contains that day's verified Udemy coupons and free courses, grouped by category.",
-  },
-  {
-    q: "Are the Udemy coupons in these articles really free?",
-    a: "Yes. Every coupon we list gives you 100% off the course price. We verify each code before publishing.",
-  },
-  {
-    q: "How do I use the daily coupon articles?",
-    a: "Pick a date from the grid. Each article opens a page with that day's Udemy coupons, sorted by category.",
-  },
-  {
-    q: "Can I still use coupons from older dates?",
-    a: "Many Udemy coupons stay valid for several days. Older articles may still have working codes. For the freshest deals, start with today's or yesterday's article.",
-  },
-  {
-    q: "Where else can I find Udemy deals on CourseSpeak?",
-    a: "Besides the blog, you can browse all current deals on our Deals page, filter by category, or use search.",
-  },
+  { q: "What is the CourseSpeak blog?", a: "A daily archive of Udemy coupon roundups. Each article lists the free and heavily discounted courses we recorded for one specific day, grouped by category so you can scan them quickly." },
+  { q: "How often are new articles published?", a: "Every day. The catalogue is refreshed daily and each date gets its own article, so the newest post is always at the top of this page." },
+  { q: "Are the coupons in older articles still valid?", a: "Sometimes. Udemy coupons are capped by time and enrollment, so older codes are less likely to work. Start with today or yesterday for the best chance, and confirm the price at checkout." },
+  { q: "Do I need an account to read the blog?", a: "No. All articles are free to browse. You only need a free Udemy account when you enroll in a course." },
+  { q: "Where can I find currently working coupons?", a: "Use the live Deals page, which removes dead codes, or jump straight to today's roundup. You can also subscribe via RSS to get new articles in your feed." },
+  { q: "How do you verify a coupon before listing it?", a: "We check the course, the price and whether the coupon applies at checkout, then show a checked or updated date on each listing. Our verification page explains exactly what that date means." },
 ];
 
 const totalArticles = dates.length;
@@ -99,41 +61,42 @@ const jsonLd = {
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl },
-        { "@type": "ListItem", "position": 2, "name": "Blog", "item": `${siteUrl}/blog` },
+        { "@type": "ListItem", "position": 2, "name": "Blog", item: `${siteUrl}/blog` },
       ],
     },
     {
       "@type": "Blog",
       "@id": `${siteUrl}/blog#blog`,
-      "name": "CourseSpeak Blog — Daily Udemy Coupons & Free Course Deals",
-      "description": "Daily updated Udemy coupon articles. Browse top free courses and verified discount codes by date.",
-      "url": `${siteUrl}/blog`,
-      "publisher": { "@id": `${siteUrl}/#organization` },
-      "blogPost": articles.slice(0, 12).map((a) => ({
+      name: "CourseSpeak Blog — Daily Udemy Coupons",
+      description: "Daily Udemy coupon roundups with free courses grouped by category and checked dates.",
+      url: `${siteUrl}/blog`,
+      publisher: { "@id": `${siteUrl}/#organization` },
+      blogPost: articles.map((a) => ({
         "@type": "BlogPosting",
-        "headline": a.title,
-        "url": a.url,
-        "datePublished": `${a.date}T00:00:00Z`,
-        "dateModified": `${a.date}T00:00:00Z`,
-        "description": a.excerpt,
-        "image": { "@type": "ImageObject", "url": a.coverImage, "width": a.imageWidth, "height": a.imageHeight },
+        headline: a.title,
+        url: a.url,
+        datePublished: `${a.date}T00:00:00Z`,
+        dateModified: `${a.date}T00:00:00Z`,
+        description: a.excerpt,
+        image: { "@type": "ImageObject", url: `${siteUrl}/api/blog-cover/${a.date}.svg`, width: 1200, height: 630 },
       })),
     },
     {
       "@type": "ItemList",
       "@id": `${siteUrl}/blog#list`,
-      "name": "Daily Udemy Coupon Articles",
-      "numberOfItems": totalArticles,
-      "itemListElement": articles.map((a, i) => ({
-        "@type": "ListItem", "position": i + 1, "url": a.url, "name": a.title,
+      name: "Daily Udemy Coupon Articles",
+      numberOfItems: totalArticles,
+      itemListElement: articles.map((a, i) => ({
+        "@type": "ListItem", position: i + 1, url: a.url, name: a.title,
       })),
     },
     {
       "@type": "FAQPage",
       "@id": `${siteUrl}/blog#faq`,
-      "mainEntity": faqs.map(f => ({
-        "@type": "Question", "name": f.q,
-        "acceptedAnswer": { "@type": "Answer", "text": f.a },
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
       })),
     },
   ],
@@ -142,246 +105,184 @@ const jsonLd = {
 
 <Layout
   title="Blog | CourseSpeak — Daily Udemy Coupons & Free Course Deals"
-  description="Browse daily Udemy coupon articles by date. Top free courses and verified discount codes — CourseSpeak."
+  description="Browse daily Udemy coupon articles by date. Free courses and 100% off codes, grouped by category and checked before listing."
   canonical={`${siteUrl}/blog`}
-  image={`/api/blog-cover-feed.svg?v=${Date.now()}`}
+  image="/api/blog-cover-feed.svg"
 >
-  {totalPages > 1 && (
-    <link rel="next" href={`${siteUrl}/blog/page/2`} slot="head" />
-  )}
+  {totalPages > 1 && <link rel="next" href={`${siteUrl}/blog/page/2`} slot="head" />}
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  <div style="min-height: 100vh; color: var(--text); background: var(--bg);">
-    <div>
+  <section class="hp-blog-hero" aria-labelledby="blog-hero-heading">
+    <div class="container">
+      <span class="hp-blog-eyebrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        Daily archive
+      </span>
+      <h1 id="blog-hero-heading">Daily Udemy Coupons, <span>by Date</span></h1>
+      <p>
+        {totalArticles} daily roundups with free Udemy courses and 100% off codes,
+        grouped by category. Pick a date to see what was published that day.
+      </p>
 
-      <!-- ── Hero ── -->
-      <section
-        aria-labelledby="blog-hero-heading"
-        style="padding: 4rem 1rem 3rem; text-align: center; position: relative; overflow: hidden;"
-      >
-        <div aria-hidden="true" style="position:absolute;top:20%;left:10%;width:300px;height:300px;background:var(--brand);filter:blur(120px);opacity:.08;border-radius:50%;pointer-events:none;"></div>
-        <div aria-hidden="true" style="position:absolute;bottom:10%;right:10%;width:250px;height:250px;background:hsl(0,84%,60%);filter:blur(100px);opacity:.08;border-radius:50%;pointer-events:none;"></div>
+      <ul class="hp-blog-stats" aria-label="Blog statistics">
+        <li><strong>{totalArticles}</strong><span>Articles</span></li>
+        <li><strong>{allDeals.length.toLocaleString()}</strong><span>Coupons tracked</span></li>
+        <li><strong>{categoryCount}</strong><span>Categories</span></li>
+        <li><strong>Daily</strong><span>New roundups</span></li>
+      </ul>
 
-        <div class="container" style="position:relative;z-index:1;">
-          <div aria-hidden="true" style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(212,167,55,0.12);padding:.5rem 1rem;border-radius:9999px;margin-bottom:1.5rem;font-size:.875rem;color:var(--brand);font-weight:600;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            Daily Udemy Coupon Articles
-          </div>
-
-          <h1
-            id="blog-hero-heading"
-            style="font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.1;margin:0 auto 1.5rem;max-width:900px;color:var(--text);"
-          >
-            Blog —
-            <span style="background:linear-gradient(135deg,var(--brand),hsl(35,90%,68%));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
-              Daily Udemy Coupons
-            </span>
-            by Date
-          </h1>
-
-          <p style="font-size:clamp(1rem,2.5vw,1.2rem);color:var(--muted);max-width:680px;margin:0 auto 2.5rem;line-height:1.7;">
-            Browse <strong style="color:var(--text);">{totalArticles} daily articles</strong> with verified Udemy coupons, sorted by date. Each article lists that day's free courses and discount codes.
-          </p>
-
-          <ul role="list" aria-label="Site statistics" style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;list-style:none;padding:0;margin:0;">
-            {[
-              { value: `${totalArticles}+`, label: "Articles" },
-              { value: `${allDealsForImages.length}+`, label: "Coupons" },
-              { value: "100%", label: "Verified" },
-              { value: "Daily", label: "Updates" },
-            ].map(({ value, label }) => (
-              <li style="background:var(--card);padding:1rem 2rem;border-radius:12px;border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;min-width:130px;">
-                <strong style="color:var(--brand);font-size:1.5rem;line-height:1;">{value}</strong>
-                <span style="color:var(--muted);font-size:.85rem;margin-top:.35rem;">{label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <!-- ── Articles Grid ── -->
-      <section
-        aria-labelledby="articles-grid-heading"
-        style="padding:4rem 1rem;background:var(--bg);"
-      >
-        <div class="container" style="max-width:1400px;">
-          <div style="text-align:center;margin-bottom:3rem;">
-            <h2
-              id="articles-grid-heading"
-              style="font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;color:var(--text);margin-bottom:.75rem;"
-            >
-              Browse All Articles
-            </h2>
-            <p style="color:var(--muted);font-size:1rem;max-width:580px;margin:0 auto;line-height:1.65;">
-              Pick a date to see all available Udemy coupon deals published that day, grouped by category.
-            </p>
-          </div>
-
-          <div class="adv-cards blog-cards">
-            {articles.map((a, i) => (
-              <a href={`/blog/top-udemy-coupons/${a.date}/`} class="adv-card blog-card-item">
-                <Image
-                  src={a.coverImage}
-                  width={480}
-                  height={270}
-                  style={{ width: "100%", height: "auto", aspectRatio: "16 / 9", objectFit: "cover", display: "block", borderRadius: "8px", marginBottom: "12px", backgroundColor: "var(--card)" }}
-                  alt={`Top Udemy Coupons — ${a.shortLabel}`}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span class="card-badge">Deals</span>
-                <div style={{ fontSize: "0.82rem", color: "var(--brand)", fontWeight: 600, marginBottom: "4px" }}>
-                  {a.shortLabel}
-                </div>
-                <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "var(--text)", lineHeight: 1.3, marginBottom: "8px" }}>
-                  {a.title}
-                </h3>
-                <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.55, margin: 0 }}>
-                  {a.excerpt}
-                </p>
-              </a>
-            ))}
-          </div>
-
-          {totalPages > 1 && (
-            <nav aria-label="Pagination" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", padding: "1.5rem 0", marginTop: "1.5rem", borderTop: "1px solid var(--border)" }}>
-              <span style={{ fontSize: "0.85rem", color: "var(--muted)", fontWeight: 500 }}>Page 1 of {totalPages}</span>
-              <a href="/blog/page/2" style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--brand)", textDecoration: "none", padding: "0.4rem 0.85rem", borderRadius: "6px", border: "1px solid var(--border)" }}>Next →</a>
-            </nav>
-          )}
-        </div>
-      </section>
-
-      <!-- ── About ── -->
-      <section style="padding:4rem 1rem;background:var(--card);">
-        <div class="container" style="max-width:1400px;">
-          <div style="text-align:center;margin-bottom:3rem;">
-            <h2 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--text);margin-bottom:.75rem;">
-              About the CourseSpeak Blog
-            </h2>
-            <p style="color:var(--muted);font-size:1rem;max-width:700px;margin:0 auto;line-height:1.6;">
-              Everything you need to know about using the blog to find the best Udemy coupons and free courses.
-            </p>
-          </div>
-
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;">
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--brand)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                Daily Updates
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                We publish a new article every single day with that day's verified Udemy coupons. Each post is curated and tested before publishing, so you always get working discount codes.
-              </p>
-            </div>
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(210,100%,60%)"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-                Verified Coupons
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Every coupon code we list is tested before publication. We verify that each code gives 100% off or the advertised discount, so you never waste time on expired deals.
-              </p>
-            </div>
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(35,90%,68%)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                Organized by Date
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Articles are organized by publication date, making it easy to browse historical deals or jump to today's latest offers. Each article groups coupons by category for quick scanning.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── FAQ ── -->
-      <section style="padding:4rem 1rem;background:var(--bg);">
-        <div class="container" style="max-width:1400px;">
-          <div style="text-align:center;margin-bottom:3rem;">
-            <h2 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--text);margin-bottom:0.75rem;">
-              Frequently Asked Questions
-            </h2>
-            <p style="color:var(--muted);font-size:1rem;max-width:700px;margin:0 auto;line-height:1.6;">
-              Get answers to common questions about the CourseSpeak blog and how daily Udemy coupon articles work.
-            </p>
-          </div>
-
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:1.5rem;">
-            {faqs.map((faq) => (
-              <div style="background:var(--card);border-radius:14px;border:1px solid var(--border);overflow:hidden;">
-                <div style="padding:1.25rem 1.5rem;">
-                  <h3 style="margin:0;color:var(--text);font-size:1rem;font-weight:700;margin-bottom:0.75rem;">
-                    {faq.q}
-                  </h3>
-                  <p style="color:var(--muted);line-height:1.7;margin:0;font-size:0.95rem;">
-                    {faq.a}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <!-- ── CTA ── -->
-      <section style="padding:4rem 1rem;text-align:center;background:var(--bg);">
-        <div class="container" style="max-width:1400px;">
-          <div style="max-width:700px;margin:0 auto;">
-            <h2 style="font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;color:var(--text);margin-bottom:.75rem;">
-              Ready to Start Saving?
-            </h2>
-            <p style="color:var(--muted);line-height:1.65;margin-bottom:2rem;">
-              Jump to today's deals or browse our full collection of <strong style="color:var(--text);">{allDealsForImages.length}+ Udemy coupons</strong>.
-            </p>
-            <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
-              <a
-                href={`/blog/top-udemy-coupons/${today}/`}
-                style="padding:.9rem 2rem;background:var(--brand);color:#fff;text-decoration:none;border-radius:10px;font-size:1rem;font-weight:700;transition:opacity .2s;"
-              >
-                Today's Deals
-              </a>
-              <a
-                href="/deals"
-                style="padding:.9rem 2rem;background:transparent;color:var(--brand);text-decoration:none;border-radius:10px;font-size:1rem;font-weight:700;border:2px solid var(--brand);transition:background .2s;"
-              >
-                Browse All Deals
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      <div class="hp-blog-links">
+        <a href={`/blog/top-udemy-coupons/${today}/`}>Today's roundup →</a>
+        <a href="/rss.xml">RSS feed</a>
+        <a href="/guides/udemy-coupon-codes">Coupon guide</a>
+        <a href="/how-we-verify-udemy-coupons">How we verify</a>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <section class="hp-blog-list" aria-labelledby="articles-grid-heading">
+    <div class="container">
+      <div class="hp-blog-head">
+        <div>
+          <h2 id="articles-grid-heading">Recent daily roundups</h2>
+          <p>Newest first. Each card opens the full list for that date.</p>
+        </div>
+        {totalPages > 1 && <a href="/blog/page/2">Older articles →</a>}
+      </div>
+
+      <div class="hp-blog-grid">
+        {articles.map((a) => (
+          <a href={`/blog/top-udemy-coupons/${a.date}/`} class="hp-blog-card">
+            <span class="hp-blog-media">
+              <img src={a.coverImage} alt={`Top Udemy Coupons — ${a.shortLabel}`} width="1200" height="630" loading="lazy" decoding="async" />
+              <span class="hp-blog-badge">{a.isToday ? "Today" : a.isYesterday ? "Yesterday" : "Daily"}</span>
+            </span>
+            <span class="hp-blog-body">
+              <span class="hp-blog-date">
+                <time datetime={a.date}>{a.shortLabel}</time>
+                <span>·</span>
+                <span>{a.readingMins} min read</span>
+              </span>
+              <span class="hp-blog-title">{a.title}</span>
+              <span class="hp-blog-excerpt">{a.excerpt}</span>
+              <span class="hp-blog-meta">
+                <span>{a.count} coupons</span>
+                <span>·</span>
+                <span>{a.categoryLabel}</span>
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+
+      {totalPages > 1 && (
+        <nav class="hp-blog-pagination" aria-label="Pagination">
+          <span>Page 1 of {totalPages}</span>
+          <a href="/blog/page/2">Next →</a>
+        </nav>
+      )}
+
+      <div class="hp-blog-cta">
+        <h2>Prefer live deals over an archive?</h2>
+        <p>The Deals page always shows the latest checked coupons, with dead codes removed.</p>
+        <a href="/deals">Browse live deals →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hp-blog-faq" aria-label="Blog FAQ">
+    <div class="container">
+      <div class="hp-blog-head">
+        <div>
+          <span class="hp-blog-eyebrow">FAQ</span>
+          <h2>About the daily blog</h2>
+        </div>
+        <a href="/faq">All FAQs →</a>
+      </div>
+      <div class="hp-blog-faq-grid">
+        {faqs.map((f, i) => (
+          <article class="hp-blog-faq-card" itemscope itemtype="https://schema.org/Question">
+            <div class="hp-blog-faq-row">
+              <span class="hp-blog-faq-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 itemprop="name">{f.q}</h3>
+            </div>
+            <div itemscope itemtype="https://schema.org/Answer" itemprop="acceptedAnswer">
+              <p itemprop="text">{f.a}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
 
   <style>
-    .container { max-width: 1400px; margin: 0 auto; }
-    .card-badge {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: linear-gradient(135deg, #D4AF37 0%, #E8C547 100%);
-      color: #1a1814;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      padding: 3px 10px;
-      border-radius: 20px;
-      line-height: 1.4;
-      z-index: 2;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 1rem; }
+
+    .hp-blog-hero {
+      position: relative; overflow: hidden; text-align: center;
+      padding: 4rem 1rem 3rem; border-bottom: 1px solid rgba(212,167,55,.28);
     }
-    .blog-card-item { position: relative; }
-    .blog-cards {
-      grid-template-columns: repeat(3, 1fr) !important;
+    .hp-blog-hero::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 55% 50% at 15% -5%, rgba(212,167,55,.28), transparent 62%),
+        radial-gradient(ellipse 45% 40% at 90% 105%, rgba(232,197,71,.16), transparent 68%);
     }
-    @media (max-width: 900px) {
-      .blog-cards { grid-template-columns: repeat(2, 1fr) !important; }
+    .hp-blog-hero::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(242,244,246,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(242,244,246,.08) 1px, transparent 1px);
+      background-size: 36px 36px;
+      -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
     }
-    @media (max-width: 600px) {
-      .blog-cards { grid-template-columns: 1fr !important; }
-    }
+    .hp-blog-hero .container { position: relative; z-index: 1; }
+    .hp-blog-eyebrow { display: inline-flex; align-items: center; gap: .4rem; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: .7rem; }
+    .hp-blog-hero h1 { font-size: clamp(2rem, 4.6vw, 3.2rem); font-weight: 800; line-height: 1.15; margin: 0 0 .8rem; color: var(--text); }
+    .hp-blog-hero h1 span { background: linear-gradient(135deg, var(--brand), hsl(35,90%,68%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hp-blog-hero p { color: var(--muted); max-width: 640px; margin: 0 auto 1.5rem; line-height: 1.7; }
+    .hp-blog-stats { list-style: none; padding: 0; margin: 0 auto 1.5rem; display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; }
+    .hp-blog-stats li { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: .8rem 1.4rem; min-width: 130px; display: flex; flex-direction: column; gap: .2rem; }
+    .hp-blog-stats strong { color: var(--brand); font-size: 1.35rem; line-height: 1.1; }
+    .hp-blog-stats span { color: var(--muted); font-size: .76rem; }
+    .hp-blog-links { display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; }
+    .hp-blog-links a { padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: .82rem; font-weight: 700; }
+    .hp-blog-links a:hover { border-color: var(--brand); color: var(--brand); }
+
+    .hp-blog-list { padding: 3rem 0; }
+    .hp-blog-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .hp-blog-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .25rem; }
+    .hp-blog-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .hp-blog-head > a { color: var(--brand); font-weight: 700; font-size: .85rem; text-decoration: none; }
+    .hp-blog-head > a:hover { text-decoration: underline; }
+
+    .hp-blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem; }
+    .hp-blog-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; transition: border-color .2s ease, transform .2s ease; }
+    .hp-blog-card:hover { border-color: rgba(212,167,55,.45); transform: translateY(-2px); }
+    .hp-blog-media { position: relative; display: block; aspect-ratio: 16/9; overflow: hidden; background: var(--bg-secondary); }
+    .hp-blog-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hp-blog-badge { position: absolute; top: .65rem; right: .65rem; background: linear-gradient(135deg, #D4AF37, #E8C547); color: #0a0b0d; font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; padding: .25rem .65rem; border-radius: 100px; }
+    .hp-blog-body { display: flex; flex-direction: column; gap: .45rem; padding: 1rem 1.15rem 1.2rem; flex: 1; }
+    .hp-blog-date { display: flex; gap: .4rem; color: var(--muted); font-size: .72rem; font-weight: 600; }
+    .hp-blog-title { font-size: 1rem; font-weight: 800; color: var(--text); line-height: 1.35; }
+    .hp-blog-excerpt { font-size: .84rem; color: var(--muted); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .hp-blog-meta { margin-top: auto; padding-top: .5rem; border-top: 1px dotted var(--border); display: flex; gap: .4rem; color: var(--brand); font-size: .75rem; font-weight: 700; }
+
+    .hp-blog-pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 2rem; color: var(--muted); font-size: .85rem; }
+    .hp-blog-pagination a { padding: .4rem .9rem; border: 1px solid var(--border); border-radius: 8px; color: var(--brand); font-weight: 700; text-decoration: none; }
+
+    .hp-blog-cta { margin-top: 2.5rem; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.6rem; text-align: center; }
+    .hp-blog-cta h2 { margin: 0 0 .4rem; font-size: 1.2rem; color: var(--text); }
+    .hp-blog-cta p { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+    .hp-blog-cta a { display: inline-block; padding: .7rem 1.5rem; border-radius: 9px; background: var(--brand); color: #0a0b0d; text-decoration: none; font-weight: 800; font-size: .88rem; }
+
+    .hp-blog-faq { padding: 2rem 0 4rem; }
+    .hp-blog-faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .hp-blog-faq-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1.3rem; text-align: left; }
+    .hp-blog-faq-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
+    .hp-blog-faq-num { color: var(--brand); font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .hp-blog-faq-card h3 { margin: 0; font-size: .95rem; color: var(--text); line-height: 1.4; }
+    .hp-blog-faq-card p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.7; }
+
+    @media (max-width: 700px) { .hp-blog-hero { padding: 3rem 1rem 2rem; } }
   </style>
 </Layout>

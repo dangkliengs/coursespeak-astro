@@ -29,4 +29,11 @@ export interface Deal {
   createdAt?: string;
   updatedAt?: string;
   curriculum?: { section: string; lectures: { title: string; duration: string }[] }[];
+  slug?: string;
+  contentNotes?: string;
+  skills?: string[];
+  keywords?: string[];
+  editorNote?: string;
+  tags?: string[];
+  priceHistory?: { price: number; checkedAt: string }[];
 }

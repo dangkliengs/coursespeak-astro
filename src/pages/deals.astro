@@ -258,13 +258,11 @@ const structuredData = {
 
   <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
-  <div style={{ minHeight: "100vh", color: "var(--text)" }}>
+  <div class="hp-deals">
 
     {/* ── HERO — page 1 only ── */}
     {currentPage === 1 && (
-      <section style={{ padding: "4rem 1rem 3rem", textAlign: "center", position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", top: "20%", left: "5%", width: "280px", height: "280px", background: "var(--brand)", filter: "blur(120px)", opacity: 0.07, borderRadius: "50%", pointerEvents: "none" }} />
-        <div style={{ position: "absolute", bottom: "10%", right: "5%", width: "240px", height: "240px", background: "hsl(0, 84%, 60%)", filter: "blur(100px)", opacity: 0.07, borderRadius: "50%", pointerEvents: "none" }} />
+      <section class="hp-deals-hero" aria-label="Udemy coupon deals">
         <div style={{ position: "relative", zIndex: 1, maxWidth: "900px", margin: "0 auto" }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "var(--brand-soft)", padding: "0.5rem 1rem", borderRadius: "9999px", marginBottom: "1.5rem", fontSize: "0.875rem", color: "var(--brand)", fontWeight: 600 }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
@@ -284,7 +282,7 @@ const structuredData = {
 
     {/* Page 2+ header */}
     {currentPage > 1 && (
-      <div style={{ background: "var(--card)", borderBottom: "1px solid var(--border)", padding: "1.5rem 0", textAlign: "center" }}>
+      <div class="hp-deals-subhero">
         <div class="container">
           <h1 style={{ fontSize: "1.5rem", fontWeight: 700, color: "var(--text)", margin: "0 0 0.25rem" }}>
             {languageFilter ? `${languageFilter} Udemy Coupons — Page ${currentPage}` : `Udemy Promo Codes, Coupons & Deals — Page ${currentPage}`}
@@ -297,9 +295,9 @@ const structuredData = {
     )}
 
     {/* ── STATS GRID ── */}
-    <section style={{ paddingBottom: "2rem", marginTop: currentPage === 1 ? "-1rem" : "0" }}>
+    <section class="hp-deals-statwrap">
       <div class="container">
-        <div class="stat-grid" style={{ gridTemplateColumns: "repeat(4,1fr)", maxWidth: "850px" }}>
+        <div class="hp-deals-stats">
           <div class="stat-box">
             <div class="stat-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
@@ -326,14 +324,14 @@ const structuredData = {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
               {lastVerified}
             </div>
-            <div class="stat-label">Verified</div>
+            <div class="stat-label">Last checked</div>
           </div>
         </div>
       </div>
     </section>
 
     {/* ── CATEGORIES ── */}
-    <section style={{ background: "var(--card)", borderTop: "1px solid var(--border)", padding: "3rem 1.5rem 2rem", textAlign: "center" }}>
+    <section class="hp-deals-cats">
       <div class="container" style={{ maxWidth: "1280px" }}>
         <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -355,7 +353,7 @@ const structuredData = {
     </section>
 
     {/* ── DEALS GRID ── */}
-    <section style={{ padding: "3rem 1.5rem 4rem", maxWidth: "1280px", margin: "0 auto" }}>
+    <section class="hp-deals-list container">
         <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
@@ -385,11 +383,7 @@ const structuredData = {
             </a>
           </div>
         )}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: "1.25rem"
-        }}>
+        <div class="hp-deals-grid">
           {currentItems.slice(0, 6).map((deal: any) => (
             <DealCard deal={deal} />
           ))}
@@ -399,11 +393,7 @@ const structuredData = {
         {currentItems.length > 6 && <AdSlot variant="infeed" lazy={true} />}
 
         {currentItems.length > 6 && (
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "1.25rem"
-          }}>
+          <div class="hp-deals-grid">
             {currentItems.slice(6).map((deal: any) => (
               <DealCard deal={deal} />
             ))}
@@ -443,7 +433,7 @@ const structuredData = {
 
     {/* ── HOW COURSEPEAK VERIFIES — SEO (page 1 only) ── */}
     {currentPage === 1 && (
-      <section style={{ padding: "4rem 1rem", background: "linear-gradient(135deg, rgba(212,167,55,0.03) 0%, transparent 100%)" }}>
+      <section class="hp-deals-verify">
         <div class="container" style={{ maxWidth: "1280px" }}>
           <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
             <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "1rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
@@ -496,235 +486,147 @@ const structuredData = {
       </section>
     )}
 
-    {/* ── ABOUT UDEMY COUPONS — SEO Content (page 1 only) ── */}
-    {currentPage === 1 && (
-      <section style={{ padding: "4rem 1rem", background: "linear-gradient(180deg, rgba(212,167,55,0.06) 0%, rgba(212,167,55,0.02) 100%)" }}>
-        <div class="container" style={{ maxWidth: "1400px" }}>
-          <div style={{ textAlign: "center", marginBottom: "3rem" }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "linear-gradient(135deg, rgba(212,167,55,0.12) 0%, rgba(197,160,40,0.08) 100%)", padding: "0.5rem 1rem", borderRadius: "20px", marginBottom: "1rem", fontSize: "0.75rem", fontWeight: 700, color: "#8a7e6a", textTransform: "uppercase", letterSpacing: "0.08em", border: "1px solid rgba(212,167,55,0.2)" }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style={{ color: "#B8860B" }}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              Learn More
-            </div>
-            <h2 style={{ fontSize: "clamp(1.6rem, 4vw, 2.2rem)", fontWeight: 800, color: "var(--text)", marginBottom: "0.75rem" }}>
-              About <span style={{ color: "var(--brand)" }}>Udemy Coupon Codes</span> & Discounted Courses
-            </h2>
-            <p style={{ color: "var(--muted)", fontSize: "1rem", maxWidth: "700px", margin: "0 auto", lineHeight: 1.6 }}>
-              Everything you need to know about finding and using verified Udemy coupon codes for online learning
-            </p>
-            <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap", marginTop: "1.5rem" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.8rem", fontWeight: 600, color: "var(--text)", background: "var(--card)", border: "1px solid rgba(212,167,55,0.25)", borderRadius: "999px", padding: "0.45rem 1rem" }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-                Verified daily
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.8rem", fontWeight: 600, color: "var(--text)", background: "var(--card)", border: "1px solid rgba(212,167,55,0.25)", borderRadius: "999px", padding: "0.45rem 1rem" }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                87–95% OFF discounts
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.8rem", fontWeight: 600, color: "var(--text)", background: "var(--card)", border: "1px solid rgba(212,167,55,0.25)", borderRadius: "999px", padding: "0.45rem 1rem" }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                Works in 150+ countries
-              </span>
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "1.5rem" }}>
-            <div class="about-card">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
-                <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(212,167,55,0.12)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(212,167,55,0.2)" }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="var(--brand)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                </div>
-                <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "rgba(212,167,55,0.45)", letterSpacing: "0.05em" }}>01</span>
-              </div>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.5rem" }}>What Are Udemy Coupons?</h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
-                Udemy coupons are promotional codes that allow you to access premium courses at significantly reduced prices. CourseSpeak curates and verifies these coupons daily, ensuring you get access to legitimate deals from instructors and Udemy itself. These coupons currently offer discounts of 87–95% off, making professional education affordable for learners worldwide.
-              </p>
-            </div>
-
-            <div class="about-card">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
-                <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(34,197,94,0.12)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(34,197,94,0.25)" }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="hsl(120, 70%, 45%)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                </div>
-                <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "rgba(212,167,55,0.45)", letterSpacing: "0.05em" }}>02</span>
-              </div>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.5rem" }}>How to Use Udemy Coupon Codes</h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
-                Using Udemy coupons from CourseSpeak is simple. Click on any deal on this page, and you will be redirected to the official Udemy course page with the discount automatically applied. The reduced price is shown at checkout — simply click "Enroll Now" to enroll. All coupon-enrolled courses include full course benefits: lifetime access, completion certificates, and all course materials.
-              </p>
-            </div>
-
-            <div class="about-card">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
-                <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(59,130,246,0.12)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(59,130,246,0.25)" }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="hsl(210, 100%, 60%)"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-                </div>
-                <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "rgba(212,167,55,0.45)", letterSpacing: "0.05em" }}>03</span>
-              </div>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.5rem" }}>Why Choose CourseSpeak?</h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
-                CourseSpeak offers the most comprehensive collection of verified Udemy coupons. Our team manually verifies each coupon to ensure it works and provides real value. We update our database daily with new courses and discounts from top instructors worldwide. Whether you are in the United States, United Kingdom, India, Canada, Australia, or any other country, our coupons work globally.
-              </p>
-            </div>
-
-            <div class="about-card">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
-                <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(234,179,8,0.12)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(234,179,8,0.25)" }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="hsl(35, 90%, 68%)"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
-                </div>
-                <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "rgba(212,167,55,0.45)", letterSpacing: "0.05em" }}>04</span>
-              </div>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.5rem" }}>Global Access to Affordable Education</h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
-                Our Udemy coupons work globally, serving learners in the US, UK, India, Canada, Australia, Germany, France, Brazil, Japan, and 150+ other countries. All courses support multiple languages including English, Spanish, Portuguese, French, German, Japanese, Chinese, and more. This global accessibility breaks down geographical and financial barriers to learning.
-              </p>
-            </div>
-
-            <div class="about-card">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
-                <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(168,85,247,0.12)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(168,85,247,0.25)" }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="hsl(280, 70%, 60%)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                </div>
-                <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "rgba(212,167,55,0.45)", letterSpacing: "0.05em" }}>05</span>
-              </div>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.5rem" }}>Benefits of Discounted Udemy Courses</h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
-                Discounted Udemy courses obtained through CourseSpeak offer the same benefits as full-price courses: lifetime access to course materials, downloadable resources, completion certificates, and instructor support. You can learn at your own pace, revisit lessons anytime, and showcase your new skills with verified certificates on your LinkedIn profile and resume.
-              </p>
-            </div>
-
-            <div class="about-card">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
-                <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(59,130,246,0.12)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(59,130,246,0.25)" }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="hsl(200, 70%, 60%)"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
-                </div>
-                <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "rgba(212,167,55,0.45)", letterSpacing: "0.05em" }}>06</span>
-              </div>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.5rem" }}>Course Categories Available</h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
-                CourseSpeak offers Udemy coupons across all major categories: programming and web development, data science and machine learning, digital marketing, business and entrepreneurship, design and creative arts, personal development, and more. Whether you want to learn Python, JavaScript, React, digital marketing strategies, or graphic design, we have verified coupons for courses that match your learning goals.
-              </p>
-            </div>
-          </div>
-
-          {/* ── Personal Plan CTA ── */}
-          <div style={{ marginTop: "3rem" }}>
-            <div class="cta-box">
-              <span class="cta-eyebrow">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12 14.9l6.36-3.7-.7-1.2L12 13.14 6.34 10l-.7 1.2z"/>
-                </svg>
-                Udemy Personal Plan
-              </span>
-              <h2>Go Unlimited with <span style={{ color: "var(--brand)" }}>Udemy Personal Plan</span><br />28,000+ Premium Courses, One Subscription</h2>
-              <p class="cta-subtext">One flat price, unlimited learning. Level up every month without buying courses one by one — and cancel anytime.</p>
-              <div class="cta-actions">
-                <a href="https://trk.udemy.com/c/6564357/3708489/39854" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg" style="border-radius:999px;padding:1rem 2.5rem">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
-                  Start Free Trial
-                </a>
-              </div>
-              <div class="cta-features">
-                <span><span class="cta-dot"></span>28,000+ courses</span>
-                <span><span class="cta-dot"></span>7-day free trial</span>
-                <span><span class="cta-dot"></span>Cancel anytime</span>
-                <span><span class="cta-dot"></span>From $20/month</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    )}
-
     {/* ── FAQ — page 1 only ── */}
     {currentPage === 1 && (
-      <section style={{ background: "var(--bg)", padding: "4rem 1.5rem", maxWidth: "1280px", margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            Got Questions?
-          </div>
-          <h2 style={{ fontSize: "clamp(1.3rem, 3vw, 1.8rem)", fontWeight: 800, color: "var(--text)", margin: "0 0 0.5rem" }}>
-            Frequently Asked Questions About <span style={{ color: "var(--brand)" }}>Udemy Coupon Codes</span>
-          </h2>
-          <p style={{ color: "var(--muted)", fontSize: "1rem", maxWidth: "600px", margin: "0 auto", lineHeight: 1.6 }}>
-            Quick answers to common questions about finding and using Udemy coupon codes.
-          </p>
-        </div>
-        <div class="faq-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))", gap: "1.5rem" }}>
-          {faqs.map((faq) => (
-            <div
-              itemscope itemtype="https://schema.org/Question"
-              style={{
-                background: "var(--card)", padding: "1.75rem 2rem", borderRadius: "20px",
-                border: "1px solid rgba(212,167,55,0.15)", position: "relative",
-                overflow: "hidden", boxShadow: "0 4px 12px -2px rgba(212,167,55,0.08)"
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "0.75rem" }}>
-                <div style={{
-                  flexShrink: 0, width: "44px", height: "44px",
-                  background: "linear-gradient(135deg, rgba(212,167,55,0.12) 0%, rgba(197,160,40,0.08) 100%)",
-                  borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center",
-                  border: "1px solid rgba(212,167,55,0.2)"
-                }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style={{ color: "#B8860B" }} aria-hidden="true">
-                    <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
-                  </svg>
-                </div>
-                <h3 itemprop="name" style={{ color: "var(--text)", fontSize: "1.05rem", margin: 0, fontWeight: 700, lineHeight: 1.4 }}>
-                  {faq.q}
-                </h3>
-              </div>
-              <div itemscope itemtype="https://schema.org/Answer" itemprop="acceptedAnswer">
-                <p itemprop="text" style={{ color: "var(--muted)", lineHeight: 1.75, fontSize: "0.95rem", margin: 0 }}>
-                  {faq.a}
-                </p>
-              </div>
+      <section class="hp-deals-faq" aria-label="Udemy coupon FAQ">
+        <div class="container">
+          <div class="hp-deals-section-head">
+            <div>
+              <span class="hp-deals-eyebrow">FAQ</span>
+              <h2>Udemy coupon questions, answered</h2>
+              <p>Short answers about free codes, checkout, certificates and expired deals.</p>
             </div>
-          ))}
+            <a href="/faq">All FAQs →</a>
+          </div>
+          <div class="hp-deals-faq-grid">
+            {faqs.map((faq, i) => (
+              <article class="hp-deals-faq-card" itemscope itemtype="https://schema.org/Question">
+                <div class="hp-deals-faq-row">
+                  <span class="hp-deals-faq-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                  <h3 itemprop="name">{faq.q}</h3>
+                </div>
+                <div itemscope itemtype="https://schema.org/Answer" itemprop="acceptedAnswer">
+                  <p itemprop="text">{faq.a}</p>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
     )}
 
+    {/* ── ABOUT UDEMY COUPONS — page 1 only ── */}
+    {currentPage === 1 && (
+      <section class="hp-deals-about" aria-label="About Udemy coupons">
+        <div class="container">
+          <div class="hp-deals-section-head">
+            <div>
+              <span class="hp-deals-eyebrow">How it works</span>
+              <h2>About Udemy coupon codes</h2>
+              <p>The mechanics behind free courses, explained without the marketing noise.</p>
+            </div>
+            <a href="/guides/udemy-coupon-codes">Read the full guide →</a>
+          </div>
+          <div class="hp-deals-about-grid">
+            {[
+              {
+                n: "01",
+                title: "What a coupon actually does",
+                body: "An instructor or Udemy promotion changes the price at checkout. A 100% off coupon brings the course price to $0.00 for a limited batch of learners — it is not a permanent price cut.",
+              },
+              {
+                n: "02",
+                title: "How to redeem one",
+                body: "Open the course in a web browser, add it to the cart, enter an instructor code or let a Udemy promotion apply, then check that the total shows $0.00 before enrolling. Codes do not work in the mobile app.",
+              },
+              {
+                n: "03",
+                title: "Why codes stop working",
+                body: "Free coupons are capped by time and redemptions. An expired or exhausted code is not a broken site — it is a batch that ran out. Our listings show when a deal was last checked so you can judge freshness.",
+              },
+              {
+                n: "04",
+                title: "What you get after enrolling",
+                body: "A course enrolled with a coupon is a normal enrollment: lifetime access, resources and an Udemy completion certificate. Keep the receipt and confirm the price at checkout.",
+              },
+            ].map((card) => (
+              <article class="hp-deals-about-card">
+                <span class="hp-deals-about-num" aria-hidden="true">{card.n}</span>
+                <h3>{card.title}</h3>
+                <p>{card.body}</p>
+              </article>
+            ))}
+          </div>
+          <div class="hp-deals-about-links">
+            <a href="/categories">Categories</a>
+            <a href="/topics">Topics</a>
+            <a href="/how-we-verify-udemy-coupons">How we verify</a>
+            <a href="/affiliate-disclosure">Affiliate disclosure</a>
+          </div>
+        </div>
+      </section>
+    )}
 
 
   </div>
 </Layout>
 
 <style>
-  .about-card {
-    background: var(--card);
-    padding: 1.5rem;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-    position: relative;
-    overflow: hidden;
-  }
-  .about-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, #D4AF37, #C5A028);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-  }
-  .about-card:hover {
-    transform: translateY(-4px);
-    border-color: rgba(212,167,55,0.4);
-    box-shadow: 0 14px 30px -12px rgba(212,167,55,0.3);
-  }
-  .about-card:hover::before {
-    opacity: 1;
-  }
   @media (max-width: 768px) {
     h1 { font-size: 1.4rem !important; }
   }
   @media (max-width: 480px) {
     h1 { font-size: 1.2rem !important; }
+  }
+
+  /* Consistent page shell */
+  .hp-deals { color: var(--text); }
+  .hp-deals-hero {
+    position: relative; overflow: hidden; text-align: center;
+    padding: 4rem 1rem 1.5rem;
+  }
+  .hp-deals-hero::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 55% 50% at 15% -5%, rgba(212,167,55,.28), transparent 62%),
+      radial-gradient(ellipse 45% 40% at 90% 105%, rgba(232,197,71,.16), transparent 68%);
+  }
+  .hp-deals-hero::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(242,244,246,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(242,244,246,.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
+  }
+  .hp-deals-hero > div { position: relative; z-index: 1; }
+  .hp-deals-subhero { background: var(--card); border-bottom: 1px solid var(--border); padding: 1.5rem 0; text-align: center; }
+  .hp-deals-statwrap { padding: 0 0 2rem; border-bottom: 1px solid rgba(212,167,55,.28); }
+
+  .hp-deals-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .hp-deals-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: .35rem; }
+  .hp-deals-section-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .3rem; }
+  .hp-deals-section-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+  .hp-deals-section-head > a, .hp-deals-about-links a { color: var(--brand); font-weight: 700; font-size: .85rem; text-decoration: none; }
+  .hp-deals-section-head > a:hover, .hp-deals-about-links a:hover { text-decoration: underline; }
+
+  .hp-deals-faq { padding: 3rem 1rem; }
+  .hp-deals-faq-grid, .hp-deals-about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+  .hp-deals-faq-card, .hp-deals-about-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1.3rem; text-align: left; }
+  .hp-deals-faq-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
+  .hp-deals-faq-num, .hp-deals-about-num { color: var(--brand); font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .hp-deals-faq-card h3, .hp-deals-about-card h3 { margin: 0 0 .4rem; font-size: .95rem; color: var(--text); line-height: 1.4; }
+  .hp-deals-faq-card p, .hp-deals-about-card p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.7; }
+  .hp-deals-about-links { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  .hp-deals-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; max-width: 850px; margin: 0 auto; }
+  .hp-deals-cats { background: var(--card); border-top: 1px solid var(--border); padding: 3rem 1.5rem 2rem; text-align: center; }
+  .hp-deals-list { padding: 3rem 1rem 4rem; }
+  .hp-deals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .hp-deals-verify { padding: 3rem 1rem; background: linear-gradient(135deg, rgba(212,167,55,.05), transparent); }
+  .hp-deals-about { padding: 3rem 1rem; background: linear-gradient(180deg, rgba(212,167,55,.05), rgba(212,167,55,.01)); }
+  @media (max-width: 900px) { .hp-deals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) {
+    .hp-deals-hero { padding: 3rem 1rem 2rem; }
+    .hp-deals-grid { grid-template-columns: 1fr; }
+    .hp-deals-stats { grid-template-columns: repeat(2, 1fr); }
   }
 </style>

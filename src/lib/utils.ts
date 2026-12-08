@@ -18,6 +18,10 @@ export function slugifyCategory(name: string) {
   return v;
 }
 
+export function slugifyTopic(name: string): string {
+  return String(name).toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-");
+}
+
 export function extractDifficultyLevel(title?: string, description?: string): "Beginner" | "Intermediate" | "Advanced" | "All Levels" {
   const text = `${title || ""} ${description || ""}`.toLowerCase();
 

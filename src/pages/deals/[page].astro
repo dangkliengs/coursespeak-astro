@@ -214,10 +214,10 @@ const structuredData = {
 
   <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
-  <div style={{ minHeight: "100vh", color: "var(--text)" }}>
+  <div class="hp-deals">
 
     {/* ── HERO — page 2+ ── */}
-    <section style={{ padding: "3rem 1rem 1.5rem", textAlign: "center" }}>
+    <section class="hp-deals-subhero">
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
@@ -237,7 +237,7 @@ const structuredData = {
     {/* ── STATS GRID ── */}
     <section style={{ paddingBottom: "2rem", marginTop: "0.5rem" }}>
       <div class="container">
-        <div class="stat-grid" style={{ gridTemplateColumns: "repeat(4,1fr)", maxWidth: "850px" }}>
+        <div class="hp-deals-stats">
           <div class="stat-box">
             <div class="stat-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
@@ -306,11 +306,7 @@ const structuredData = {
             Browse {totalDeals} more verified Udemy promo codes, coupons, and deals with discounts up to {maxSavings}%. Find courses in programming, web development, data science, and more — all updated {currentMonth} {currentYear}.
           </p>
         </div>
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: "1.25rem"
-        }}>
+        <div class="hp-deals-grid">
           {currentItems.map((deal: any) => (
             <DealCard deal={deal} />
           ))}
@@ -508,5 +504,20 @@ const structuredData = {
   }
   @media (max-width: 480px) {
     h1 { font-size: 1.2rem !important; }
+  }
+
+  .hp-deals { color: var(--text); }
+  .hp-deals-subhero { position: relative; overflow: hidden; text-align: center; padding: 3rem 1rem 1.5rem; border-bottom: 1px solid rgba(212,167,55,.28); }
+  .hp-deals-subhero::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 55% 50% at 15% -5%, rgba(212,167,55,.22), transparent 62%), radial-gradient(ellipse 45% 40% at 90% 105%, rgba(232,197,71,.12), transparent 68%);
+  }
+  .hp-deals-subhero > div { position: relative; z-index: 1; }
+  .hp-deals-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; max-width: 850px; margin: 0 auto; }
+  .hp-deals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  @media (max-width: 900px) { .hp-deals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) {
+    .hp-deals-grid { grid-template-columns: 1fr; }
+    .hp-deals-stats { grid-template-columns: repeat(2, 1fr); }
   }
 </style>

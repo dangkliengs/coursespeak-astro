@@ -20,9 +20,11 @@ const H = 630;
 /** OG-style cover for a daily coupon article. */
 export function buildBlogCoverSvg(opts: {
   dateLabel: string;
+  count?: number;
 }): string {
-  const { dateLabel } = opts;
+  const { dateLabel, count } = opts;
   const label = escapeXml(dateLabel);
+  const countLabel = typeof count === "number" ? escapeXml(`${count} verified coupons`) : "Verified daily";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Udemy Coupons ${label}">
@@ -59,15 +61,16 @@ export function buildBlogCoverSvg(opts: {
     <text x="40" y="6" text-anchor="middle" fill="#1a1814" font-family="system-ui, Segoe UI, sans-serif" font-size="18" font-weight="800" letter-spacing="0.08em">FREE</text>
   </g>
   
-  <text x="200" y="210" fill="#f5f0e8" font-family="system-ui, Segoe UI, sans-serif" font-size="72" font-weight="800" letter-spacing="-0.02em">Udemy Coupons Today</text>
+  <text x="200" y="212" fill="#f5f0e8" font-family="system-ui, Segoe UI, sans-serif" font-size="64" font-weight="800" letter-spacing="-0.02em">Daily Coupon</text>
+  <text x="200" y="284" fill="#f5f0e8" font-family="system-ui, Segoe UI, sans-serif" font-size="64" font-weight="800" letter-spacing="-0.02em">Roundup</text>
 
-  <g transform="translate(200, 238)">
+  <g transform="translate(200, 316)">
     <rect x="0" y="0" width="60" height="4" rx="2" fill="url(#accent)"/>
   </g>
 
-  <text x="200" y="290" fill="#a09888" font-family="system-ui, Segoe UI, sans-serif" font-size="30" font-weight="500">${label}</text>
+  <text x="200" y="372" fill="#E8C547" font-family="system-ui, Segoe UI, sans-serif" font-size="38" font-weight="700">${label}</text>
 
-  <text x="200" y="340" fill="#8a7e6a" font-family="system-ui, Segoe UI, sans-serif" font-size="20" font-weight="400">Free courses · Verified daily · 100% off</text>
+  <text x="200" y="422" fill="#a09888" font-family="system-ui, Segoe UI, sans-serif" font-size="22" font-weight="500">100% off Udemy courses · ${countLabel}</text>
 
   <text x="${W - 64}" y="${H - 48}" text-anchor="end" fill="#6b6050" font-family="system-ui, Segoe UI, sans-serif" font-size="14" font-weight="600">coursespeak.com</text>
 </svg>`;

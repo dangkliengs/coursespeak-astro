@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Layout from '../../../layouts/Layout.astro';
-import { getAvailableDates, readDealsFromFile } from '../../../lib/store.js';
+import { getAvailableDates, getDeals } from '../../../lib/store.js';
 
 export async function getStaticPaths() {
   const dates = await getAvailableDates();
@@ -26,58 +26,27 @@ const safePage = Math.min(currentPage, totalPages);
 const start = (safePage - 1) * ARTICLES_PER_PAGE;
 const pageDates = dates.slice(start, start + ARTICLES_PER_PAGE);
 
-const allDealsForImages = await readDealsFromFile();
-const dateImageMap: Record<string, string> = {};
-for (const deal of allDealsForImages) {
-  if (!deal.image) continue;
-  const dealDate = new Date(deal.updatedAt ?? deal.createdAt ?? 0);
-  const dateStr = dealDate.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-  if (!dateImageMap[dateStr]) {
-    dateImageMap[dateStr] = deal.image;
-  }
-}
+const articles = await Promise.all(pageDates.map(async (date, index) => {
+  const d = new Date(`${date}T12:00:00.000Z`);
+  const shortLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const dayDeals = await getDeals({ date });
+  const cats = [...new Set(dayDeals.map((x) => x.category).filter(Boolean))] as string[];
+  const topCats = cats.slice(0, 3);
+  const categoryText = topCats.length
+    ? `${topCats.join(', ')}${cats.length > 3 ? ` and ${cats.length - 3} more` : ''}`
+    : 'top rated online courses';
 
-const excerptTemplates = [
-  (label: string) => `Browse ${label}'s verified 100% off codes — programming, design, and business courses in one place.`,
-  (label: string) => `Fresh batch of free Udemy courses from that day, grouped by category and sorted by rating.`,
-  (label: string) => `That day's top-rated free courses and tested Udemy coupons. Open the article to filter by category.`,
-  (label: string) => `All Udemy deals we published on ${label}. Development, Design, Marketing, and more.`,
-  (label: string) => `Verified discount codes and free courses for ${label}. Click through to see the full list by category.`,
-  (label: string) => `That date's curated Udemy coupons — 100% off and free courses, all verified before listing.`,
-  (label: string) => `See what was live on ${label}: free Udemy courses and working coupon codes, grouped by topic.`,
-  (label: string) => `Full rundown of ${label}'s Udemy deals. Top courses by rating and category inside the article.`,
-  (label: string) => `Daily roundup for ${label}. Open to browse free courses and coupon links that were updated that day.`,
-  (label: string) => `Udemy coupons and free courses from that day. Article includes category filters and direct links.`,
-];
-
-const articles = pageDates.map((date, index) => {
-  const d = new Date(date);
-  const shortLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-  const globalIndex = start + index;
-  const yesterday = jakartaDateString(new Date(Date.now() - 86400000));
-  const isTodayArticle = date === today;
-  const isYesterday = date === yesterday;
-  let excerpt: string;
-  if (isTodayArticle) {
-    excerpt = "Today's top free Udemy courses and verified 100% off coupons. Updated this morning — Development, Design, Business, and more.";
-  } else if (isYesterday) {
-    excerpt = "Yesterday's verified Udemy coupons and free courses. Still-valid deals from the latest batch, grouped by category.";
-  } else {
-    const template = excerptTemplates[globalIndex % excerptTemplates.length];
-    excerpt = template(shortLabel);
-  }
-  const hasUdemyImg = !!dateImageMap[date];
   return {
     date,
     shortLabel,
     title: `Top Udemy Coupons — ${shortLabel}`,
     url: `${siteUrl}/blog/top-udemy-coupons/${date}/`,
-    excerpt,
-    coverImage: dateImageMap[date] || `/api/blog-cover/${date}.svg?version=${date}`,
-    imageWidth: hasUdemyImg ? 480 : 1200,
-    imageHeight: hasUdemyImg ? 270 : 630,
+    excerpt: `${dayDeals.length} verified 100% off Udemy coupons from ${shortLabel}, grouped by category — ${categoryText}.`,
+    coverImage: `/api/blog-cover/${date}.svg?v=${date}`,
+    imageWidth: 1200,
+    imageHeight: 630,
   };
-});
+}));
 
 const faqs = [
   { q: "What is the CourseSpeak blog?", a: "The CourseSpeak blog is a daily-updated list of Udemy coupon articles. Each article shows the top free Udemy courses and verified discount codes for that specific date, so you can find 100% off coupons and enroll in premium courses for free." },

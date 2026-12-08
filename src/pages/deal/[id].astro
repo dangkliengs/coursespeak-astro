@@ -1,5 +1,6 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import "../../styles/deal-page.css";
 import { readDeals } from "../../lib/store";
 import { buildFAQs } from "../../lib/faqs";
 import { createInstructorSlug, parseInstructors } from "../../lib/instructors";
@@ -54,25 +55,21 @@ if (import.meta.env.PROD) {
 
 const relatedDeals = (() => {
   const others = allDeals.filter((d) => d.id !== deal.id);
-  // 1. Same subcategory first — only mix within the exact subcategory so a
-  //    Salesforce course never gets compared against DevOps or Cloud.
-  if (deal.subcategory) {
-    return others
-      .filter((d) => d.subcategory && d.subcategory === deal.subcategory)
-      .sort(
-        (a, b) =>
-          (b.rating || 0) - (a.rating || 0) || (b.students || 0) - (a.students || 0)
-      )
-      .slice(0, 4);
-  }
-  // 2. No subcategory? Fall back to same broad category sorted by quality.
-  return others
-    .filter((d) => d.category === deal.category)
-    .sort(
-      (a, b) =>
-        (b.rating || 0) - (a.rating || 0) || (b.students || 0) - (a.students || 0)
-    )
-    .slice(0, 4);
+  const byQuality = (a: any, b: any) =>
+    (b.rating || 0) - (a.rating || 0) || (b.students || 0) - (a.students || 0);
+
+  // 1. Same subcategory first, so a Salesforce course is not compared to DevOps.
+  const sameSub = deal.subcategory
+    ? others.filter((d) => d.subcategory && d.subcategory === deal.subcategory).sort(byQuality)
+    : [];
+
+  // 2. Fill up to 4 from the same broad category (many subcategories are unique).
+  const seen = new Set(sameSub.map((d) => d.id));
+  const sameCat = others
+    .filter((d) => d.category === deal.category && !seen.has(d.id))
+    .sort(byQuality);
+
+  return [...sameSub, ...sameCat].slice(0, 4);
 })();
 
 // Only the instructor images for THIS deal are sent to the client island.
@@ -290,6 +287,14 @@ function extractSkills(deal: Deal): string {
         })
     } />
 
-    <DealPage client:load deal={deal} relatedDeals={relatedDeals} instructorImages={instructorImages} />
+    <DealPage
+      client:load
+      deal={deal}
+      relatedDeals={relatedDeals}
+      instructorImages={instructorImages}
+      couponCode={(deal.coupon || "").trim()}
+    />
 
 </Layout>
+
+
