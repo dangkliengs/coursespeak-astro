@@ -62,7 +62,7 @@ That is why the exam voucher is the smallest decision. The bigger one is whether
 
 ## How to buy a voucher safely
 
-1. **Start at the provider's official site.** AWS, Microsoft, CompTIA and Linux Foundation all publish their certification pages and pricing.
+1. **Start at the provider's official site.** AWS, Microsoft, CompTIA and Linux Foundation all publish their certification pages and pricing. Not sure which AWS exam fits your role? Our [AWS certification path guide](/guides/aws-certification-path) maps the options by job.
 2. **Match the exam code exactly.** “Security+” is not an exam code. SY0-701 is.
 3. **Check the expiry date** before paying. A voucher that expires in a month is a deadline, not a discount.
 4. **Check the region** if the provider restricts where the exam can be taken.

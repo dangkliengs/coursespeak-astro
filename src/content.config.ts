@@ -16,7 +16,7 @@ const guides = defineCollection({
     tags: z.array(z.string()).default([]),
     image: z.string().optional(),
     imageAlt: z.string().optional(),
-    draft: z.boolean().default(false),
+    status: z.enum(['draft', 'published']).default('published'),
   }),
 });
 

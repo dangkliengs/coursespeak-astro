@@ -2,410 +2,351 @@
 import Layout from "../layouts/Layout.astro";
 import DealCard from "../components/DealCard.astro";
 import { readDeals } from "../lib/store";
-import { normName, slugifyCategory } from "../lib/utils";
+import { slugifyCategory } from "../lib/utils";
 
+const siteUrl = "https://coursespeak.com";
 const allDeals = await readDeals();
 
-// ── INTENTIONAL: 5.0★ rated courses — by design, showing highest-rated ────────
+const TIMEZONE = "Asia/Jakarta";
+const now = new Date();
+const currentMonth = now.toLocaleDateString("en-US", { timeZone: TIMEZONE, month: "long" });
+const currentYear = now.toLocaleDateString("en-US", { timeZone: TIMEZONE, year: "numeric" });
+
+// "Popular" must mean popular: rank by Udemy enrollment figures, not just rating.
+// Keep a quality floor so the list is useful, then break ties by rating and freshness.
 const popularCourses = allDeals
-  .filter(deal => deal.rating && deal.rating >= 4.5)
-  .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-  .slice(0, 100);
+  .filter((d) => typeof d.rating === "number" && d.rating >= 4.5 && typeof d.students === "number" && d.students > 0)
+  .sort((a, b) => {
+    const students = (b.students ?? 0) - (a.students ?? 0);
+    if (students !== 0) return students;
+    const rating = (b.rating ?? 0) - (a.rating ?? 0);
+    if (rating !== 0) return rating;
+    return new Date(b.updatedAt ?? b.createdAt ?? 0).getTime() - new Date(a.updatedAt ?? a.createdAt ?? 0).getTime();
+  });
 
-// ── Date ──────────────────────────────────────────────────────────────────────
-const TIMEZONE = 'Asia/Jakarta';
-const currentDate = new Date();
-const currentMonth = currentDate.toLocaleDateString('en-US', { timeZone: TIMEZONE, month: 'long' });
-const currentYear  = currentDate.toLocaleDateString('en-US', { timeZone: TIMEZONE, year: 'numeric' });
-const todayWIB     = currentDate.toLocaleDateString('en-CA', { timeZone: TIMEZONE });
+const shownCourses = popularCourses.slice(0, 30);
+const topTen = popularCourses.slice(0, 10);
 
-// ── Stats ─────────────────────────────────────────────────────────────────────
-const totalDeals = allDeals.length;
-const totalPopular = popularCourses.length;
-const avgRating = popularCourses.length > 0
-  ? (popularCourses.reduce((sum, c) => sum + (c.rating ?? 0), 0) / popularCourses.filter(c => c.rating).length).toFixed(1)
-  : "5.0";
-
-const latestUpdate = popularCourses.reduce((latest: number, d: any) => {
-  const t = new Date(d.updatedAt || d.createdAt || 0).getTime();
+const totalStudents = popularCourses.reduce((sum, d) => sum + (d.students ?? 0), 0);
+const avgRating = popularCourses.length
+  ? (popularCourses.reduce((sum, d) => sum + (d.rating ?? 0), 0) / popularCourses.length).toFixed(1)
+  : "—";
+const popularCategories = [...new Set(popularCourses.map((d) => d.category).filter(Boolean))] as string[];
+const categoryMix = Object.entries(
+  popularCourses.reduce((acc: Record<string, number>, d) => {
+    const name = String(d.category || "Other");
+    acc[name] = (acc[name] ?? 0) + 1;
+    return acc;
+  }, {})
+)
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 8)
+  .map(([name, count]) => ({
+    name,
+    count,
+    pct: popularCourses.length ? Math.round((count / popularCourses.length) * 100) : 0,
+  }));
+const latestUpdate = popularCourses.reduce((latest, d) => {
+  const t = new Date(d.updatedAt ?? d.createdAt ?? 0).getTime();
   return t > latest ? t : latest;
 }, 0);
-const diffMs = currentDate.getTime() - latestUpdate;
-const diffMin = Math.floor(diffMs / 60000);
-let lastVerified;
-if (diffMin < 1) lastVerified = 'Just now';
-else if (diffMin < 60) lastVerified = `${diffMin}m ago`;
-else {
-  const diffHr = Math.floor(diffMin / 60);
-  lastVerified = diffHr < 24 ? `${diffHr}h ago` : `${Math.floor(diffHr / 24)}d ago`;
+const checkedLabel = latestUpdate
+  ? new Date(latestUpdate).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: TIMEZONE })
+  : currentMonth + " " + currentYear;
+
+const pageTitle = `Most Popular Udemy Courses with Verified Coupons (${currentMonth} ${currentYear}) | CourseSpeak`;
+const pageDescription = `${popularCourses.length} popular Udemy courses ranked by student enrollment, filtered to 4.5+ rated courses. Browse free and discounted coupons checked in ${currentMonth} ${currentYear}.`;
+const canonicalUrl = `${siteUrl}/popular`;
+
+function formatStudents(n?: number): string {
+  if (typeof n !== "number") return "—";
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+  return String(n);
 }
 
-// ── Categories (from all deals for total count, from popular for listing) ─────
-const totalCatMap = new Map<string, number>();
-allDeals.forEach(deal => {
-  if (deal.category) totalCatMap.set(deal.category, (totalCatMap.get(deal.category) ?? 0) + 1);
-});
-const totalCategoryCount = totalCatMap.size;
-
-const popularCategories = Array.from(totalCatMap.entries())
-  .sort((a, b) => b[1] - a[1])
-  .slice(0, 15)
-  .map(([name, count]) => ({ name, count }));
-
-// ── SEO ───────────────────────────────────────────────────────────────────────
-const pageTitle = `Most Popular Online Courses ${currentMonth} ${currentYear} — High-Rated Udemy Deals | CourseSpeak`;
-const pageDescription = `Browse ${totalPopular} popular online courses with 4.5-5.0★ ratings. Discover trending Udemy courses in programming, design, marketing & data science — with verified free coupons updated daily.`;
-const canonicalUrl = "https://coursespeak.com/popular";
+function cleanTitle(title?: string): string {
+  return String(title || "")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&apos;|&#8217;/g, "'")
+    .replace(/\s{2,}/g, " ").trim();
+}
 
 const faqs = [
-  {
-    q: "What are popular online courses on CourseSpeak?",
-    a: "CourseSpeak's Popular page showcases trending online courses with 4.5-5.0★ student ratings. These are the most sought-after Udemy courses — where students consistently give high scores and enroll in high numbers."
-  },
-  {
-    q: "Are popular online courses free on CourseSpeak?",
-    a: "Yes. CourseSpeak lists verified coupon codes for all featured courses. Many have 100% off coupons making them completely free. Click any course card to see the current coupon and discounted price before enrolling."
-  },
-  {
-    q: "How are popular online courses ranked?",
-    a: "Popular courses are ranked by a combination of student rating (4.5-5.0★), enrollment numbers, and recent engagement. This ensures you discover courses that are both high-quality and currently trending among learners."
-  },
-  {
-    q: "Do popular online courses include a completion certificate?",
-    a: "Yes. All Udemy courses listed on CourseSpeak include a certificate of completion you can share on LinkedIn or add to your resume — regardless of whether you enrolled using a free coupon."
-  }
+  { q: "What does “popular” mean on this page?", a: `Courses are ranked by the student enrollment figure published on Udemy, not by our opinion or commission. We then break ties with rating and the most recent update date. All courses on this list are rated at least 4.5 out of 5.` },
+  { q: "Are these popular courses free?", a: "Many have 100% off coupons, so they cost nothing at checkout. Others are discounted. Every card shows the current price and coupon; confirm the final total on Udemy before enrolling." },
+  { q: "Is this the same as the Deals page?", a: "No. Deals shows every active coupon by recency. This page is a shorter, ranked shortlist of the most-enrolled courses that also meet our rating floor." },
+  { q: "Where do rating and student numbers come from?", a: "They come from Udemy's public course listing and are shown only when Udemy provides them. We do not generate or estimate these figures." },
+  { q: "How often is this list updated?", a: `The catalogue is refreshed daily. The newest recorded update in this list was ${checkedLabel}. Enrollment counts and prices can change at any time on Udemy.` },
+  { q: "Can I still enroll if a coupon expires?", a: "Possibly — Udemy often keeps a course available at a sale price after a free coupon ends. Check the live course page and checkout for the current price." },
 ];
 
-const structuredData = {
+const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "BreadcrumbList",
-      "@id": `${canonicalUrl}#breadcrumb`,
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://coursespeak.com" },
-        { "@type": "ListItem", "position": 2, "name": "Popular Courses", "item": canonicalUrl }
-      ]
+      "@type": ["WebPage", "CollectionPage"],
+      "@id": `${canonicalUrl}#webpage`,
+      url: canonicalUrl,
+      name: pageTitle,
+      description: pageDescription,
+      inLanguage: "en-US",
+      isPartOf: { "@id": `${siteUrl}/#website` },
+      mainEntity: { "@id": `${canonicalUrl}#list` },
     },
     {
-      "@type": "CollectionPage",
-      "@id": canonicalUrl,
-      "url": canonicalUrl,
-      "name": pageTitle,
-      "description": pageDescription,
-      "inLanguage": "en-US",
-      "dateModified": todayWIB,
-      "isPartOf": { "@id": "https://coursespeak.com" },
-      "breadcrumb": { "@id": `${canonicalUrl}#breadcrumb` },
-      "mainEntity": {
-        "@type": "ItemList",
-        "name": "Popular Online Courses",
-        "numberOfItems": totalPopular,
-        "itemListElement": popularCourses.slice(0, 10).map((course, index) => ({
-          "@type": "ListItem",
-          "position": index + 1,
-          "item": {
-            "@type": "Course",
-            "name": course.title,
-            "description": course.description || `Popular Udemy course with ${course.rating}★ rating`,
-            "url": `https://coursespeak.com/deal/${course.id}`,
-            "provider": {
-              "@type": "Organization",
-              "name": course.provider || "Udemy",
-              "sameAs": "https://www.udemy.com"
-            },
-            ...(course.rating ? {
-              "aggregateRating": {
-                "@type": "AggregateRating",
-                "ratingValue": course.rating.toFixed(1),
-                "bestRating": "5",
-                "worstRating": "1",
-                "ratingCount": Math.max(10, course.students ?? 100)
-              }
-            } : {})
-          }
-        }))
-      }
+      "@type": "ItemList",
+      "@id": `${canonicalUrl}#list`,
+      name: "Most popular Udemy courses with coupons",
+      numberOfItems: popularCourses.length,
+      itemListElement: topTen.map((d, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${siteUrl}/deal/${d.id}/`,
+        name: cleanTitle(d.title),
+      })),
     },
     {
       "@type": "FAQPage",
       "@id": `${canonicalUrl}#faq`,
-      "mainEntity": faqs.map(faq => ({
+      mainEntity: faqs.map((f) => ({
         "@type": "Question",
-        "name": faq.q,
-        "acceptedAnswer": { "@type": "Answer", "text": faq.a }
-      }))
-    }
-  ]
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+        { "@type": "ListItem", position: 2, name: "Popular courses", item: canonicalUrl },
+      ],
+    },
+  ],
 };
 ---
 
 <Layout title={pageTitle} description={pageDescription} canonical={canonicalUrl}>
-  <Fragment slot="head">
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={pageDescription} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-  </Fragment>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-
-  <div style={{ minHeight: "100vh", color: "var(--text)" }}>
-
-    {/* ── HERO ── */}
-    <section style={{ padding: "4rem 1rem 2rem", textAlign: "center" }}>
-      <div style={{ maxWidth: "900px", margin: "0 auto" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-          Trending Courses — {currentMonth} {currentYear}
-        </div>
-        <h1 style={{ fontSize: "clamp(1.8rem, 4.5vw, 2.8rem)", fontWeight: 800, lineHeight: 1.2, margin: "0 auto 0.75rem" }}>
-          <span style={{ background: "linear-gradient(135deg, var(--brand) 0%, hsl(35, 90%, 68%) 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Most Popular</span>
-          <br />
-          <span style={{ color: "var(--text)" }}>Online Courses</span>
-        </h1>
-        <p style={{ color: "var(--muted)", fontSize: "1rem", maxWidth: "650px", margin: "0 auto 0.5rem", lineHeight: 1.6 }}>
-          Discover {totalPopular} trending online courses with top student ratings averaging {avgRating}★.
-          Popular Udemy courses in programming, design, marketing & more — with verified free coupons.
-        </p>
-      </div>
-    </section>
-
-    {/* ── STATS GRID ── */}
-    <section style={{ paddingBottom: "2rem", marginTop: "0.5rem" }}>
-      <div class="container">
-        <div class="stat-grid" style={{ gridTemplateColumns: "repeat(4,1fr)", maxWidth: "850px" }}>
-          <div class="stat-box">
-            <div class="stat-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-              {totalPopular}+
-            </div>
-            <div class="stat-label">Popular Courses</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              {avgRating}★
-            </div>
-            <div class="stat-label">Avg Rating</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-              {totalCategoryCount}
-            </div>
-            <div class="stat-label">Categories</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-              {lastVerified}
-            </div>
-            <div class="stat-label">Verified</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    {/* ── CATEGORIES ── */}
-    <section style={{ background: "var(--card)", borderTop: "1px solid var(--border)", padding: "2.5rem 1.5rem 2rem", textAlign: "center" }}>
-      <div class="container" style={{ maxWidth: "1280px" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          Browse by Topic
-        </div>
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--text)", margin: "0 0 0.35rem" }}>
-          Popular Course Categories
-        </h2>
-        <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: "0 auto 1rem", maxWidth: "550px", lineHeight: 1.6 }}>
-          Find top-rated free Udemy coupons in {totalCategoryCount} categories — from programming and data science to design, marketing, and more.
-        </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", justifyContent: "center" }}>
-          <a href="/deals" style={{ fontSize: "0.78rem", fontWeight: 600, color: "white", textDecoration: "none", padding: "3px 10px", borderRadius: "100px", border: "1px solid var(--brand)", background: "var(--brand)" }}>All</a>
-          {popularCategories.map(({ name }) => (
-            <a href={`/categories/${slugifyCategory(name)}`} style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--muted)", textDecoration: "none", padding: "3px 10px", borderRadius: "100px", border: "1px solid var(--border)", background: "var(--bg)" }}>{name}</a>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    {/* ── COURSES GRID ── */}
-    <section style={{ padding: "3rem 1.5rem 4rem", maxWidth: "1280px", margin: "0 auto" }}>
-      <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          Top Rated
-        </div>
-        <h2 style={{ fontSize: "1.3rem", fontWeight: 800, color: "var(--text)", margin: "0 0 0.3rem" }}>
-          {totalPopular} Popular Online Courses {currentMonth} {currentYear}
-        </h2>
-        <p style={{ fontSize: "0.9rem", color: "var(--muted)", maxWidth: "650px", margin: "0 auto", lineHeight: 1.6 }}>
-          Browse {totalPopular} trending Udemy courses with {avgRating}★ average rating and verified 100% off coupons — all updated {currentMonth} {currentYear}.
-        </p>
-      </div>
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-        gap: "1.25rem"
-      }}>
-        {popularCourses.map((course) => (
-          <DealCard deal={course} />
-        ))}
-      </div>
-      <div style={{ textAlign: "center", marginTop: "2.5rem" }}>
-        <a href="/deals" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.85rem 2rem", background: "var(--brand)", color: "var(--bg)", textDecoration: "none", borderRadius: "10px", fontWeight: 700, fontSize: "0.95rem" }}>
-          Browse All {totalDeals}+ Deals
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
-        </a>
-      </div>
-    </section>
-
-    {/* ── GEO AI Banner ── */}
-    <div id="geo-banner" style="display:none; background:linear-gradient(135deg, rgba(212,167,55,0.1), rgba(197,160,40,0.1)); border-bottom:1px solid rgba(212,167,55,0.2); padding:0.85rem 0;">
-      <div class="container" style="display:flex; align-items:center; justify-content:center; gap:0.5rem;">
-        <span id="geo-text" style="color:var(--text); font-size:0.85rem; font-weight:500;"></span>
+  <section class="hp-pop-hero" aria-labelledby="pop-title">
+    <div class="container">
+      <span class="hp-pop-eyebrow">Checked daily</span>
+      <h1 id="pop-title">Most Popular Udemy Courses <span>with Verified Coupons</span></h1>
+      <p>
+        Popular courses you can enroll in today with a working coupon. Ranked by Udemy's published enrollment
+        figures, filtered to courses rated 4.5+, and checked daily — not by commission or guesswork.
+      </p>
+      <p class="hp-pop-byline">By <a href="/author/josh-smith">Josh Smith</a> · Checked {checkedLabel}</p>
+      <p class="hp-pop-scope">
+        Scope: this ranking covers courses in CourseSpeak's coupon catalogue, not the full Udemy catalog of
+        290,000+ courses. It is a shortlist of what you can claim right now, not an all-time platform ranking.
+      </p>
+      <ul class="hp-pop-stats">
+        <li><strong>{popularCourses.length}</strong><span>Popular courses</span></li>
+        <li><strong>{avgRating}</strong><span>Average rating</span></li>
+        <li><strong>{formatStudents(totalStudents)}</strong><span>Students enrolled</span></li>
+        <li><strong>{popularCategories.length}</strong><span>Categories</span></li>
+      </ul>
+      <div class="hp-pop-links">
+        <a href="#top-ten">Top 10 at a glance</a>
+        <a href="/deals">All live deals →</a>
+        <a href="/how-we-verify-udemy-coupons">How we verify</a>
       </div>
     </div>
+  </section>
 
-    {/* ── HOW COURSEPEAK VERIFIES — SEO ── */}
-    <section style={{ padding: "4rem 1rem", background: "linear-gradient(135deg, rgba(212,167,55,0.03) 0%, transparent 100%)" }}>
-      <div class="container" style={{ maxWidth: "1280px" }}>
-        <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "1rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            Real-Time Verification
-          </div>
-          <h2 style={{ fontSize: "clamp(1.5rem, 4vw, 2rem)", fontWeight: 800, color: "var(--text)", marginBottom: "0.75rem" }}>
-            How CourseSpeak verifies popular courses
-          </h2>
-          <p style={{ color: "var(--muted)", fontSize: "1rem", maxWidth: "700px", margin: "0 auto", lineHeight: 1.6 }}>
-            Every popular course on CourseSpeak is checked against Udemy automatically. Expired coupons disappear, new ones appear — all in near real time.
-          </p>
-        </div>
-        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "12px", padding: "2rem" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.5rem" }}>
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand)"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14" stroke="white" stroke-width="1.5"/></svg>
-                <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>Live Coupon Checking</span>
-              </div>
-              <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: 0 }}>
-                CourseSpeak checks every coupon against Udemy in near real time. When a coupon runs out, it disappears from this list automatically. New coupons are added throughout the day.
-              </p>
-            </div>
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>Trusted & Transparent</span>
-              </div>
-              <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: "0 0 0.75rem" }}>
-                CourseSpeak is committed to full transparency. Every coupon is verified against Udemy before listing, and we clearly disclose our affiliate relationships. Our recommendations are based on real-time availability, not commissions — so you always get working coupons you can trust.
-              </p>
-              <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: 0 }}>
-                Learn how <a href="https://teach.udemy.com/update-for-instructors-improving-free-coupons-better-targeting-higher-quality-learning/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>Udemy improves free coupons</a> for better targeting and learning quality.
-              </p>
-            </div>
-          </div>
-          <div style={{ marginTop: "1.5rem", paddingTop: "1.25rem", borderTop: "1px solid var(--border)" }}>
-            <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
-              <strong style={{ color: "var(--text)" }}>Affiliate Disclosure:</strong> CourseSpeak is an affiliate marketing platform. We earn small commissions from qualifying purchases made through our links. This helps us maintain and improve CourseSpeak at no cost to you. Our affiliate relationships do not influence which courses we recommend.{" "}
-              <a href="/affiliate-disclosure" style={{ color: "var(--brand)", textDecoration: "underline" }}>Read Full Disclosure</a>
-            </p>
-          </div>
+  <section class="hp-pop-mix" aria-labelledby="pop-mix-title">
+    <div class="container">
+      <div class="hp-pop-head">
+        <div>
+          <span class="hp-pop-eyebrow">Category mix</span>
+          <h2 id="pop-mix-title">Where popular coupon courses cluster</h2>
+          <p>Share of courses in this ranking by Udemy category — calculated from the live catalogue.</p>
         </div>
       </div>
-    </section>
+      <div class="hp-pop-table-wrap">
+        <table class="hp-pop-table">
+          <thead><tr><th scope="col">Category</th><th scope="col">Courses</th><th scope="col">Share</th></tr></thead>
+          <tbody>
+            {categoryMix.map((c) => (
+              <tr>
+                <td><a href={`/categories/${slugifyCategory(c.name)}/`}>{c.name}</a></td>
+                <td>{c.count}</td>
+                <td>{c.pct}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-    {/* ── FAQ ── */}
-    <section style={{ background: "var(--bg)", padding: "4rem 1.5rem", maxWidth: "1280px", margin: "0 auto" }}>
-      <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          Got Questions?
+  <section class="hp-pop-list" aria-labelledby="top-ten">
+    <div class="container">
+      <div class="hp-pop-head">
+        <div>
+          <h2 id="top-ten">Top 10 at a glance</h2>
+          <p>Ranked by enrollment, then rating. Prices and codes can change — confirm at checkout.</p>
         </div>
-        <h2 style={{ fontSize: "clamp(1.3rem, 3vw, 1.8rem)", fontWeight: 800, color: "var(--text)", margin: "0 0 0.5rem" }}>
-          Frequently asked questions
-        </h2>
-        <p style={{ color: "var(--muted)", fontSize: "1rem", maxWidth: "600px", margin: "0 auto", lineHeight: 1.6 }}>
-          Quick answers about our popular course selection and how to get them free.
+        <span>Updated {checkedLabel}</span>
+      </div>
+      <div class="hp-pop-table-wrap">
+        <table class="hp-pop-table">
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">Course</th><th scope="col">Rating</th><th scope="col">Students</th><th scope="col">Price</th></tr>
+          </thead>
+          <tbody>
+            {topTen.map((d, i) => (
+              <tr>
+                <td>{String(i + 1).padStart(2, "0")}</td>
+                <td><a href={`/deal/${d.id}/`}>{cleanTitle(d.title)}</a></td>
+                <td>{typeof d.rating === "number" ? `${d.rating.toFixed(1)} / 5` : "—"}</td>
+                <td>{formatStudents(d.students)}</td>
+                <td>{d.price === 0 ? "FREE" : `$${d.price?.toFixed?.(2) ?? d.price}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="hp-pop-head hp-pop-grid-head">
+        <div>
+          <h2>Most popular courses with working coupons</h2>
+          <p>Showing {shownCourses.length} of {popularCourses.length} ranked courses.</p>
+        </div>
+      </div>
+      <div class="hp-pop-grid">
+        {shownCourses.map((deal) => <DealCard deal={deal} />)}
+      </div>
+
+      {popularCourses.length > shownCourses.length && (
+        <div class="hp-pop-more">
+          <a href="/deals">Browse every active coupon →</a>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="hp-pop-method" aria-labelledby="pop-method-title">
+    <div class="container">
+      <div class="hp-pop-method-box">
+        <span class="hp-pop-eyebrow">How this list is built</span>
+        <h2 id="pop-method-title">Why these courses are here</h2>
+        <p>
+          A course earns a place on this page only if Udemy reports a rating of at least 4.5 and a student count.
+          We sort by student enrollment first, then rating, then the most recent update. That makes this a list
+          of courses learners actually joined, not a list of courses with the prettiest headline.
         </p>
-      </div>
-      {faqs.map((faq) => (
-        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "12px", padding: "1.25rem 1.5rem", marginBottom: "0.75rem", transition: "all 0.2s" }}>
-          <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--text)", margin: "0 0 0.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            {faq.q}
-          </h3>
-          <p style={{ fontSize: "0.85rem", color: "var(--muted)", lineHeight: 1.7, margin: 0 }}>{faq.a}</p>
+        <p>
+          Ratings and enrollment figures come from Udemy's public listing and appear only when supplied.
+          We do not invent them. Coupon prices are checked before listing, and the checkout on Udemy is always
+          the final word.
+        </p>
+        <div class="hp-pop-method-links">
+          <a href="/how-we-verify-udemy-coupons">How we verify coupons →</a>
+          <a href="/guides/udemy-coupon-codes">Read the coupon guide</a>
+          <a href="/topics">Explore topics</a>
         </div>
-      ))}
-    </section>
+      </div>
+    </div>
+  </section>
 
-  </div>
+  <section class="hp-pop-faq" aria-label="Popular courses FAQ">
+    <div class="container">
+      <div class="hp-pop-head">
+        <div>
+          <span class="hp-pop-eyebrow">FAQ</span>
+          <h2>Questions about this list</h2>
+        </div>
+        <a href="/faq">All FAQs →</a>
+      </div>
+      <div class="hp-pop-faq-grid">
+        {faqs.map((f, i) => (
+          <article class="hp-pop-faq-card" itemscope itemtype="https://schema.org/Question">
+            <div class="hp-pop-faq-row">
+              <span class="hp-pop-faq-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <h3 itemprop="name">{f.q}</h3>
+            </div>
+            <div itemscope itemtype="https://schema.org/Answer" itemprop="acceptedAnswer">
+              <p itemprop="text">{f.a}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
 
   <style>
-    @media (max-width: 640px) { .container { padding: 0 0.75rem; } }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 1rem; }
+
+    .hp-pop-hero { position: relative; overflow: hidden; text-align: center; padding: 4rem 1rem 2.5rem; border-bottom: 1px solid rgba(212,167,55,.28); }
+    .hp-pop-hero::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 55% 50% at 15% -5%, rgba(212,167,55,.28), transparent 62%), radial-gradient(ellipse 45% 40% at 90% 105%, rgba(232,197,71,.16), transparent 68%);
+    }
+    .hp-pop-hero::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(242,244,246,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(242,244,246,.08) 1px, transparent 1px);
+      background-size: 36px 36px;
+      -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
+    }
+    .hp-pop-hero .container { position: relative; z-index: 1; }
+    .hp-pop-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: .45rem; }
+    .hp-pop-hero h1 { font-size: clamp(2rem, 4.6vw, 3.2rem); font-weight: 800; line-height: 1.15; margin: 0 0 .75rem; color: var(--text); }
+    .hp-pop-hero h1 span { background: linear-gradient(135deg, var(--brand), hsl(35,90%,68%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hp-pop-hero p { color: var(--muted); max-width: 680px; margin: 0 auto 1.5rem; line-height: 1.7; }
+    .hp-pop-byline { font-size: .82rem !important; margin-bottom: .6rem !important; }
+    .hp-pop-byline a { color: var(--brand); text-decoration: none; font-weight: 700; }
+    .hp-pop-scope { font-size: .78rem !important; max-width: 760px !important; margin: 0 auto 1.5rem !important; border-top: 1px solid var(--border); padding-top: .8rem; }
+    .hp-pop-stats { list-style: none; padding: 0; margin: 0 auto 1.5rem; display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; }
+    .hp-pop-stats li { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: .8rem 1.4rem; min-width: 130px; display: flex; flex-direction: column; gap: .2rem; }
+    .hp-pop-stats strong { color: var(--brand); font-size: 1.35rem; line-height: 1.1; }
+    .hp-pop-stats span { color: var(--muted); font-size: .76rem; }
+    .hp-pop-links { display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; }
+    .hp-pop-links a, .hp-pop-method-links a { padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: .82rem; font-weight: 700; }
+    .hp-pop-links a:hover, .hp-pop-method-links a:hover { border-color: var(--brand); color: var(--brand); }
+
+    .hp-pop-mix { padding: 1.5rem 0 0; }
+    .hp-pop-list { padding: 2.5rem 0; }
+    .hp-pop-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .hp-pop-head h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; color: var(--text); margin: 0 0 .25rem; }
+    .hp-pop-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .hp-pop-head > a, .hp-pop-head > span { color: var(--brand); font-weight: 700; font-size: .85rem; text-decoration: none; }
+    .hp-pop-grid-head { margin-top: 2.5rem; }
+
+    .hp-pop-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+    .hp-pop-table { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 640px; }
+    .hp-pop-table th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--brand); padding: .8rem 1rem; border-bottom: 1px solid var(--border); }
+    .hp-pop-table td { padding: .75rem 1rem; border-bottom: 1px solid var(--border); color: var(--muted); }
+    .hp-pop-table tbody tr:last-child td { border-bottom: none; }
+    .hp-pop-table td:first-child { color: var(--brand); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .hp-pop-table a { color: var(--text); text-decoration: none; font-weight: 700; }
+    .hp-pop-table a:hover { color: var(--brand); text-decoration: underline; }
+
+    .hp-pop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+    .hp-pop-more { text-align: center; margin-top: 2rem; }
+    .hp-pop-more a { display: inline-block; padding: .75rem 1.5rem; border-radius: 9px; background: var(--brand); color: #0a0b0d; text-decoration: none; font-weight: 800; font-size: .88rem; }
+
+    .hp-pop-method { padding: 2rem 0; }
+    .hp-pop-method-box { background: linear-gradient(135deg, rgba(212,167,55,.09), var(--card)); border: 1px solid rgba(212,167,55,.3); border-radius: 16px; padding: 1.8rem 2rem; }
+    .hp-pop-method-box h2 { font-size: clamp(1.4rem, 3vw, 2rem); color: var(--text); margin: 0 0 .6rem; }
+    .hp-pop-method-box p { color: var(--muted); line-height: 1.75; font-size: .92rem; max-width: 78ch; margin: 0 0 .75rem; }
+    .hp-pop-method-links { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+
+    .hp-pop-faq { padding: 2rem 0 4rem; }
+    .hp-pop-faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .hp-pop-faq-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1.3rem; }
+    .hp-pop-faq-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
+    .hp-pop-faq-num { color: var(--brand); font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .hp-pop-faq-card h3 { margin: 0; font-size: .95rem; color: var(--text); line-height: 1.4; }
+    .hp-pop-faq-card p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.7; }
+
+    @media (max-width: 900px) { .hp-pop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) {
+      .hp-pop-grid { grid-template-columns: 1fr; }
+      .hp-pop-hero { padding: 3rem 1rem 2rem; }
+      .hp-pop-stats { grid-template-columns: 1fr 1fr; }
+    }
   </style>
-
-  <script define:vars={{ totalPopular }}>
-    const GEO_COPY = {
-      US: '🇺🇸 Popular in the United States — Top Udemy courses with verified English-language coupons.',
-      GB: '🇬🇧 Trending in the UK — Expert Udemy courses with exclusive discount codes for UK learners.',
-      IN: '🇮🇳 Top picks for India — Thousands of Indian learners save daily with these Udemy course coupons.',
-      AU: '🇦🇺 Trending in Australia — Verified Udemy course coupons available to you right now.',
-      CA: '🇨🇦 Popular in Canada — Get free and discounted Udemy courses from top instructors.',
-      DE: '🇩🇪 Beliebt in Deutschland — Verifizierte Udemy-Coupons von Top-Kursen, täglich aktualisiert.',
-      BR: '🇧🇷 Popular no Brasil — Cupons Udemy verificados dos melhores cursos, atualizados diariamente.',
-      NG: '🇳🇬 Trending in Nigeria — Access world-class Udemy courses free with verified course coupons.',
-      PH: '🇵🇭 Popular in the Philippines — Free and discounted Udemy courses from expert instructors.',
-      ID: '🇮🇩 Populer di Indonesia — Kupon Udemy terverifikasi dari kursus terbaik, diperbarui harian.',
-      PK: '🇵🇰 Trending in Pakistan — Get free Udemy courses from top instructors, verified every day.',
-      EG: '🇪🇬 Popular in Egypt — Verified Udemy course coupons updated daily.',
-      MX: '🇲🇽 Popular en México — Cupones Udemy verificados de los mejores cursos.',
-      FR: '🇫🇷 Populaire en France — Coupons Udemy vérifiés auprès des meilleurs cours.',
-      TR: '🇹🇷 Türkiye\'de popüler — En iyi Udemy kurslarından doğrulanmış kuponlar.',
-      AR: '🇦🇷 Popular en Argentina — Cupones Udemy verificados de los mejores cursos.',
-      SA: '🇸🇦 رائج في المملكة العربية السعودية — كوبونات Udemy موثقة من أفضل الدورات.',
-      NL: '🇳🇱 Populair in Nederland — Geverifieerde Udemy-coupons van topcursussen.',
-      ES: '🇪🇸 Popular en España — Cupones Udemy verificados de los mejores cursos.',
-      IT: '🇮🇹 Popolare in Italia — Coupon Udemy verificati dai migliori corsi.',
-    };
-
-    async function initGeo() {
-      const banner  = document.getElementById('geo-banner');
-      const geoText = document.getElementById('geo-text');
-      if (!banner || !geoText) return;
-
-      try {
-        const cached = sessionStorage.getItem('cs_geo');
-        let geo;
-
-        if (cached) {
-          geo = JSON.parse(cached);
-        } else {
-          const res = await fetch('https://ipapi.co/json/', {
-            signal: AbortSignal.timeout(4000),
-          });
-          if (!res.ok) return;
-          geo = await res.json();
-          sessionStorage.setItem('cs_geo', JSON.stringify(geo));
-        }
-
-        const code = (geo.country_code ?? '').toUpperCase();
-        const msg  = GEO_COPY[code]
-          ?? `📍 Browsing from ${geo.country_name ?? 'your region'} — Verified Udemy course coupons available now.`;
-
-        geoText.textContent = msg;
-        banner.style.display = 'block';
-      } catch {
-        // Geo is a progressive enhancement — never block page load
-      }
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initGeo);
-    } else {
-      initGeo();
-    }
-  </script>
 </Layout>

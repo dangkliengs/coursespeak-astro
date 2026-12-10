@@ -10,7 +10,7 @@ import { ALL_VOUCHERS_HUB_URL, providerMeta } from "../data/vouchers";
 import { getCollection } from "astro:content";
 import { buildTopicSlugMap } from "../lib/topics";
 
-const homeGuides = (await getCollection("guides", ({ data }) => !data.draft))
+const homeGuides = (await getCollection("guides", ({ data }) => data.status === "published"))
   .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
   .slice(0, 3);
 
@@ -849,6 +849,40 @@ const jsonLd = {
     mask-image: radial-gradient(ellipse 72% 62% at 50% 0%, #000 12%, transparent 74%);
   }
   .hp-hero .container { position: relative; z-index: 1; }
+
+  /* Personal Plan: an inline decision block, not a detached button */
+  .hp-plan { padding: 0 1rem 2.5rem; }
+  .hp-plan-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+    gap: 2rem;
+    align-items: center;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 2.25rem;
+    border: 1px solid rgba(212,167,55,.3);
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(212,167,55,.10), var(--card) 62%);
+  }
+  .hp-plan-eyebrow { display: inline-block; font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: .45rem; }
+  .hp-plan-main h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .6rem; line-height: 1.2; }
+  .hp-plan-main p { color: var(--muted); font-size: .92rem; line-height: 1.7; margin: 0 0 1rem; max-width: 62ch; }
+  .hp-plan-points { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .hp-plan-points li { display: flex; align-items: flex-start; gap: .55rem; color: var(--text-secondary); font-size: .88rem; line-height: 1.5; }
+  .hp-plan-points li::before {
+    content: ''; flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px;
+    border-radius: 50%; background: rgba(212,167,55,.16); border: 1px solid rgba(212,167,55,.45);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23D4AF37'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: center; background-size: 11px;
+  }
+  .hp-plan-side { display: flex; flex-direction: column; gap: .7rem; }
+  .hp-plan-note { color: var(--muted); font-size: .76rem; text-align: center; }
+  .hp-plan-btn { display: block; text-align: center; padding: .85rem 1.4rem; border-radius: 10px; background: var(--brand); color: #0a0b0d; text-decoration: none; font-weight: 800; font-size: .9rem; }
+  .hp-plan-link { display: block; text-align: center; color: var(--brand); text-decoration: none; font-weight: 700; font-size: .85rem; }
+  .hp-plan-link:hover { text-decoration: underline; }
+  @media (max-width: 760px) {
+    .hp-plan-box { grid-template-columns: 1fr; padding: 1.5rem; gap: 1.25rem; }
+  }
 </style>
 
 <Layout
@@ -1477,16 +1511,32 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section-wrapper" aria-label="Udemy Personal Plan">
-    <div class="container" style={{ textAlign: "center" }}>
-      <p style={{ color: "var(--muted)", marginBottom: "0.75rem" }}>
-        Prefer unlimited access over one course at a time?
-      </p>
-      <a href="/udemy-personal-plan" class="btn btn-ghost" style={{ borderRadius: "999px", padding: "0.75rem 2rem" }}>
-        Compare the Udemy Personal Plan →
-      </a>
+  <!-- Personal Plan: compared as a choice, not a stray CTA -->
+  <section class="hp-plan" aria-labelledby="hp-plan-title">
+    <div class="container">
+      <div class="hp-plan-box">
+        <div class="hp-plan-main">
+          <span class="hp-plan-eyebrow">Udemy Personal Plan</span>
+          <h2 id="hp-plan-title">Unlimited access, or one course you keep?</h2>
+          <p>
+            The Personal Plan is a subscription: access while you pay. A coupon gives you this one course for life.
+            We break down the cost, the catches, and when each option actually makes sense.
+          </p>
+          <ul class="hp-plan-points">
+            <li>When a subscription is cheaper than buying courses</li>
+            <li>What happens to your courses when you cancel</li>
+            <li>Why most learners should start with a coupon</li>
+          </ul>
+        </div>
+        <div class="hp-plan-side">
+          <span class="hp-plan-note">One flat price · 28,000+ courses · Cancel anytime</span>
+          <a href="/udemy-personal-plan" class="hp-plan-btn">Compare the Personal Plan →</a>
+          <a href="/guides/udemy-personal-plan-vs-coupons" class="hp-plan-link">Read the full breakdown</a>
+        </div>
+      </div>
     </div>
   </section>
+
   <section class="section-wrapper" aria-label="Frequently asked questions">
     <div class="container">
       <div class="hp-faq-head">

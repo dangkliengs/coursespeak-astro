@@ -47,6 +47,11 @@ const SPECS = {
     lines: ['Exam Vouchers', 'vs Course Coupons'],
     tag: 'CERTIFICATIONS',
   },
+  'aws-certification-path': {
+    keyword: 'AWS',
+    lines: ['AWS Certification', 'Which Path First?'],
+    tag: 'AWS CERTIFICATIONS',
+  },
 };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

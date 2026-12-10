@@ -2,6 +2,9 @@
 dist/
 build/
 
+# local data backups (recovery only, never commit)
+src/data/*.bak
+
 # generated types
 .astro/
 

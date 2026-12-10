@@ -1,15 +1,16 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
 import { getAvailableDates } from '../../lib/store';
 
-const canonicalUrl = 'https://coursespeak.com/author/josh-smith';
+const siteUrl = 'https://coursespeak.com';
+const canonicalUrl = `${siteUrl}/author/josh-smith`;
 const pageTitle = 'Josh Smith — Udemy Coupon Specialist | CourseSpeak';
-const pageDescription = 'Josh Smith is the Udemy coupon specialist behind CourseSpeak, with 8+ years of experience finding and verifying course deals for learners worldwide.';
+const pageDescription = 'Josh Smith is the coupon specialist behind CourseSpeak. See the guides he writes, the verification standards behind every listing, and how the daily coupon archive is built.';
 
 const profile = {
   name: 'Josh Smith',
   jobTitle: 'Udemy Coupon Specialist & Editor',
-  image: 'https://coursespeak.com/images/author.jpg',
   sameAs: [
     'https://www.linkedin.com/in/anandayuda/',
     'https://x.com/courses_peak',
@@ -17,8 +18,18 @@ const profile = {
   ],
 };
 
-// Latest daily coupon roundups written by the author.
+const guides = (await getCollection('guides', ({ data }) => data.status === 'published'))
+  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
 const recentDates = (await getAvailableDates()).slice(0, 8);
+
+const faqs = [
+  { q: 'Who writes the CourseSpeak guides?', a: 'Josh Smith writes and reviews the guides on this site. He is CourseSpeak’s coupon specialist and also maintains the daily coupon roundups.' },
+  { q: 'How are coupons checked before listing?', a: 'The course, price and coupon are checked before a deal is published. Each listing carries a checked or updated date, and ratings or student counts appear only when Udemy supplies them.' },
+  { q: 'Does Josh personally test every coupon?', a: 'Every listing is checked against the source data before publication. Udemy controls the final price at checkout, so the checkout is always the authoritative test.' },
+  { q: 'Why are some ratings missing on CourseSpeak?', a: 'Because Udemy did not supply them for that course. We show a dash or nothing rather than generating a number that looks convincing but is not real.' },
+  { q: 'Where can I read Josh’s guides?', a: 'The guide list on this page links to every published article, including the coupon guide, Personal Plan comparison, exam voucher guide and AWS certification path.' },
+  { q: 'How do I contact CourseSpeak?', a: 'Use the contact page for a dead coupon, a wrong price, feedback or a partnership idea. Include the deal URL and what Udemy checkout showed.' },
+];
 
 const profileLd = {
   '@context': 'https://schema.org',
@@ -30,23 +41,32 @@ const profileLd = {
       name: pageTitle,
       description: pageDescription,
       inLanguage: 'en-US',
-      mainEntity: { '@id': 'https://coursespeak.com/#author' },
+      mainEntity: { '@id': `${siteUrl}/#author` },
     },
     {
       '@type': 'Person',
-      '@id': 'https://coursespeak.com/#author',
+      '@id': `${siteUrl}/#author`,
       name: profile.name,
       jobTitle: profile.jobTitle,
       url: canonicalUrl,
-      image: profile.image,
+      image: `${siteUrl}/images/author.jpg`,
       sameAs: profile.sameAs,
-      worksFor: { '@type': 'Organization', '@id': 'https://coursespeak.com/#organization', name: 'CourseSpeak', url: 'https://coursespeak.com' },
-      knowsAbout: ['Udemy coupons', 'Online course deals', 'Exam vouchers', 'Digital learning'],
+      worksFor: { '@type': 'Organization', '@id': `${siteUrl}/#organization`, name: 'CourseSpeak', url: siteUrl },
+      knowsAbout: ['Udemy coupons', 'Course deal verification', 'Online course pricing', 'Exam vouchers', 'AWS certifications', 'Udemy Personal Plan'],
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${canonicalUrl}#faq`,
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
     },
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://coursespeak.com' },
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
         { '@type': 'ListItem', position: 2, name: 'Author', item: canonicalUrl },
       ],
     },
@@ -57,69 +77,138 @@ const profileLd = {
 <Layout title={pageTitle} description={pageDescription} canonical={canonicalUrl} type="profile">
   <script type="application/ld+json" set:html={JSON.stringify(profileLd)} />
 
-  <div style="min-height:100vh;color:var(--text);">
-    <section style="padding:4rem 1rem 2rem;">
-      <div style="max-width:900px;margin:0 auto;display:flex;gap:2rem;align-items:center;flex-wrap:wrap;justify-content:center;text-align:center;">
-        <img
-          src="/images/author.jpg"
-          alt="Josh Smith, Udemy coupon specialist at CourseSpeak"
-          width="140"
-          height="140"
-          loading="eager"
-          decoding="async"
-          style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid rgba(212,167,55,0.45);"
-        />
-        <div style="max-width:560px;text-align:left;min-width:260px;">
-          <div style="font-size:0.75rem;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.4rem;">About the Author</div>
-          <h1 style="font-size:clamp(1.8rem,4.5vw,2.6rem);font-weight:800;margin:0 0 0.5rem;line-height:1.15;">Josh Smith</h1>
-          <p style="color:var(--brand);font-weight:700;margin:0 0 0.75rem;">{profile.jobTitle}</p>
-          <p style="color:var(--muted);line-height:1.7;margin:0 0 1rem;">
-            Josh is a Udemy coupon specialist with 8+ years of experience finding and verifying the best deals.
-            He has helped thousands of students save on premium courses through carefully curated coupon codes.
-            His mission: making high-quality education accessible and affordable for everyone.
+  <section class="au-hero" aria-labelledby="au-title">
+    <div class="container">
+      <div class="au-hero-box">
+        <img src="/images/author.jpg" alt="Josh Smith, Udemy coupon specialist at CourseSpeak" width="140" height="140" loading="eager" decoding="async" />
+        <div>
+          <span class="au-eyebrow">About the author</span>
+          <h1 id="au-title">Josh Smith</h1>
+          <p class="au-role">{profile.jobTitle}</p>
+          <p>
+            Josh has spent 8+ years finding and verifying Udemy course deals. He built CourseSpeak's daily roundup
+            around a simple rule: show the price and the checked date, and never invent a rating or a student count.
+            His guides explain the decision behind a purchase — free coupon, paid course, subscription or exam voucher.
           </p>
-          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-            <a href="https://www.linkedin.com/in/anandayuda/" target="_blank" rel="noopener noreferrer" style="padding:0.5rem 1rem;border-radius:8px;border:1px solid var(--brand);color:var(--brand);text-decoration:none;font-weight:700;font-size:0.9rem;">LinkedIn</a>
-            <a href="https://x.com/courses_peak" target="_blank" rel="noopener noreferrer" style="padding:0.5rem 1rem;border-radius:8px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-weight:700;font-size:0.9rem;">X</a>
-            <a href="https://www.facebook.com/CourseSpeakOfficial/" target="_blank" rel="noopener noreferrer" style="padding:0.5rem 1rem;border-radius:8px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-weight:700;font-size:0.9rem;">Facebook</a>
+          <div class="au-social">
+            <a href="https://www.linkedin.com/in/anandayuda/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://x.com/courses_peak" target="_blank" rel="noopener noreferrer">X</a>
+            <a href="https://www.facebook.com/CourseSpeakOfficial/" target="_blank" rel="noopener noreferrer">Facebook</a>
           </div>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section style="padding:1rem 1rem 3rem;">
-      <div style="max-width:900px;margin:0 auto;">
-        <h2 style="font-size:1.2rem;font-weight:800;margin:0 0 1rem;">What Josh publishes on CourseSpeak</h2>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;">
-          <a href="/blog" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem;text-decoration:none;color:inherit;">
-            <h3 style="margin:0 0 0.4rem;font-size:1rem;">Daily Udemy coupon roundups</h3>
-            <p style="margin:0;color:var(--muted);font-size:0.9rem;line-height:1.6;">A fresh list of verified 100% off courses every day, grouped by category.</p>
+  <section class="au-section" aria-labelledby="au-guides-title">
+    <div class="container">
+      <div class="au-head">
+        <div>
+          <span class="au-eyebrow">Written work</span>
+          <h2 id="au-guides-title">Guides by Josh</h2>
+          <p>Full explanations of coupons, subscriptions, vouchers and certification paths.</p>
+        </div>
+        <a href="/guides">All guides →</a>
+      </div>
+      <div class="au-guide-grid">
+        {guides.map((g) => (
+          <a href={`/guides/${g.id}/`} class="au-guide-card">
+            <h3>{g.data.title}</h3>
+            <p>{g.data.description}</p>
+            <span>Read guide →</span>
           </a>
-          <a href="/deals" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem;text-decoration:none;color:inherit;">
-            <h3 style="margin:0 0 0.4rem;font-size:1rem;">The full coupon catalogue</h3>
-            <p style="margin:0;color:var(--muted);font-size:0.9rem;line-height:1.6;">Every active deal, searchable and filterable by category and topic.</p>
+        ))}
+      </div>
+
+      <div class="au-head au-roundups-head">
+        <div>
+          <span class="au-eyebrow">Daily work</span>
+          <h2>Recent coupon roundups</h2>
+          <p>Each article lists one day's verified coupons, grouped by category.</p>
+        </div>
+        <a href="/blog">Full archive →</a>
+      </div>
+      <div class="au-roundups">
+        {recentDates.map((date) => (
+          <a href={`/blog/top-udemy-coupons/${date}/`}>
+            Top Udemy Coupons — {new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
           </a>
-          <a href="/how-we-verify-udemy-coupons" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem;text-decoration:none;color:inherit;">
-            <h3 style="margin:0 0 0.4rem;font-size:1rem;">Verification standards</h3>
-            <p style="margin:0;color:var(--muted);font-size:0.9rem;line-height:1.6;">Exactly how a coupon is checked, listed, and removed when it dies.</p>
-          </a>
+        ))}
+      </div>
+
+      <div class="au-related">
+        <a href="/how-we-verify-udemy-coupons">How we verify coupons →</a>
+        <a href="/faq">FAQ</a>
+        <a href="/contact">Contact CourseSpeak</a>
+        <a href="/deals">Live deals</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="au-section au-faq" aria-label="Author FAQ">
+    <div class="container">
+      <div class="au-head">
+        <div>
+          <span class="au-eyebrow">FAQ</span>
+          <h2>About Josh &amp; the data</h2>
         </div>
       </div>
-    </section>
-
-    <section style="padding:0 1rem 4rem;">
-      <div style="max-width:900px;margin:0 auto;">
-        <h2 style="font-size:1.2rem;font-weight:800;margin:0 0 1rem;">Recent coupon roundups</h2>
-        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:0.6rem;">
-          {recentDates.map((date) => (
-            <li>
-              <a href={`/blog/top-udemy-coupons/${date}/`} style="display:block;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:0.9rem 1.2rem;text-decoration:none;color:var(--text);font-weight:600;">
-                Top Udemy Coupons — {new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <div class="au-faq-grid">
+        {faqs.map((f, i) => (
+          <article class="au-faq-card" itemscope itemtype="https://schema.org/Question">
+            <div class="au-faq-row">
+              <span class="au-faq-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 itemprop="name">{f.q}</h3>
+            </div>
+            <div itemscope itemtype="https://schema.org/Answer" itemprop="acceptedAnswer">
+              <p itemprop="text">{f.a}</p>
+            </div>
+          </article>
+        ))}
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
+
+  <style>
+    .container { max-width: 1000px; margin: 0 auto; padding: 0 1rem; }
+    .au-hero { position: relative; overflow: hidden; padding: 3.5rem 1rem 2.5rem; border-bottom: 1px solid rgba(212,167,55,.28); }
+    .au-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 55% 50% at 15% -5%, rgba(212,167,55,.24), transparent 62%), radial-gradient(ellipse 45% 40% at 90% 105%, rgba(232,197,71,.12), transparent 68%); }
+    .au-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(242,244,246,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(242,244,246,.07) 1px, transparent 1px); background-size: 36px 36px; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%); mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%); }
+    .au-hero .container { position: relative; z-index: 1; }
+    .au-hero-box { display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; }
+    .au-hero-box img { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; border: 3px solid var(--brand); }
+    .au-hero-box > div { flex: 1; min-width: 260px; }
+    .au-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: .4rem; }
+    .au-hero h1 { font-size: clamp(2rem, 4.6vw, 2.8rem); font-weight: 800; margin: 0 0 .25rem; color: var(--text); }
+    .au-role { color: var(--brand); font-weight: 700; margin: 0 0 .8rem !important; }
+    .au-hero p { color: var(--muted); line-height: 1.75; margin: 0 0 1rem; }
+    .au-social { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .au-social a, .au-related a { padding: .4rem .9rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: .82rem; font-weight: 700; }
+    .au-social a:hover, .au-related a:hover { border-color: var(--brand); color: var(--brand); }
+
+    .au-section { padding: 2.5rem 0; }
+    .au-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .au-head h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; color: var(--text); margin: 0 0 .25rem; }
+    .au-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .au-head > a { color: var(--brand); font-weight: 700; font-size: .85rem; text-decoration: none; }
+    .au-guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .au-guide-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.35rem; text-decoration: none; color: inherit; }
+    .au-guide-card:hover { border-color: rgba(212,167,55,.45); }
+    .au-guide-card h3 { margin: 0 0 .4rem; font-size: 1rem; color: var(--text); line-height: 1.35; }
+    .au-guide-card p { margin: 0 0 .6rem; font-size: .85rem; color: var(--muted); line-height: 1.6; }
+    .au-guide-card span { color: var(--brand); font-weight: 700; font-size: .83rem; }
+    .au-roundups-head { margin-top: 2.5rem; }
+    .au-roundups { display: grid; gap: .5rem; }
+    .au-roundups a { display: block; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: .85rem 1.1rem; color: var(--text); text-decoration: none; font-weight: 700; font-size: .88rem; }
+    .au-roundups a:hover { color: var(--brand); border-color: rgba(212,167,55,.45); }
+    .au-related { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+
+    .au-faq { padding-bottom: 4rem; }
+    .au-faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .au-faq-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1.3rem; }
+    .au-faq-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
+    .au-faq-num { color: var(--brand); font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .au-faq-card h3 { margin: 0 0 .4rem; font-size: .95rem; color: var(--text); line-height: 1.4; }
+    .au-faq-card p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.7; }
+  </style>
 </Layout>
