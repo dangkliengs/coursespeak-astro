@@ -15,7 +15,7 @@ interface Props {
   instructorImage?: string;
   instructorImages?: Record<string, string>;
   couponMask?: string;
-  /** Kode coupon asli — dipakai tombol Copy. Tampilan tetap tersembunyi (couponMask). */
+  /** Kode coupon asli — hanya dipakai tombol Copy, tidak ditampilkan utuh di halaman. */
   couponCode?: string;
 }
 
@@ -219,7 +219,8 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
   // ── Sidebar "More Info" (demand signal from enrollment) ──
   const demand: string = typeof deal.students === "number" && deal.students >= 50000 ? "High" : typeof deal.students === "number" && deal.students >= 5000 ? "Medium" : "Growing";
 
-  const masked = couponMask || "AUTO-APPLY";
+  // Tampilkan hanya awalan kode; kode lengkap tidak diperlihatkan di halaman.
+  const displayCode = couponMask || (couponCode ? `${couponCode.slice(0, 4)}••••` : "AUTO-APPLY");
 
   // ── SEO sections: coupon overview, key takeaways, how-to redeem ──
   const dealExpired = isDealExpired(deal);
@@ -266,10 +267,10 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
     { id: "author-profile-heading", label: "About the author" },
   ];
 
-  // Salin kode ASLI, bukan versi yang disamarkan — kalau tidak, coupon yang
-  // dikopi pengguna pasti invalid. Tampilan tetap memakai `masked`.
+  // Salin kode ASLI, bukan versi yang ditampilkan. Tampilan sengaja disamarkan
+  // supaya kode tidak mudah dikopi competitor dari halaman statis.
   const copyCoupon = () => {
-    const text = couponCode || masked;
+    const text = couponCode || displayCode;
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard) {
         navigator.clipboard.writeText(text).then(() => {
@@ -331,7 +332,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
             </a>
             {countdown && (
               <div className="clx-timer clx-timer-media" role="timer" aria-live="polite" aria-label="Coupon countdown">
-                <span className="clx-timer-label">Ends in</span>
+                <span className="clx-timer-label">Offers end in</span>
                 {[
                   { v: countdown.days, l: "Days" },
                   { v: countdown.hours, l: "Hrs" },
@@ -346,7 +347,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
               </div>
             )}
             <div className="clx-coderow clx-coderow-media" aria-label="Coupon code">
-              <code>{masked}</code>
+              <code>{displayCode}</code>
               <button onClick={copyCoupon} type="button" aria-label="Copy full coupon code to clipboard">{copied ? "✓ Copied" : "Copy"}</button>
             </div>
           </div>

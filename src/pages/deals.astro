@@ -264,7 +264,7 @@ const structuredData = {
     {currentPage === 1 && (
       <section class="hp-deals-hero" aria-label="Udemy coupon deals">
         <div style={{ position: "relative", zIndex: 1, maxWidth: "900px", margin: "0 auto" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "var(--brand-soft)", padding: "0.5rem 1rem", borderRadius: "9999px", marginBottom: "1.5rem", fontSize: "0.875rem", color: "var(--brand)", fontWeight: 600 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(125,211,252,0.1)", padding: "0.5rem 1rem", borderRadius: "9999px", marginBottom: "1.5rem", fontSize: "0.875rem", color: "#7DD3FC", fontWeight: 600 }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
             Updated Daily — {currentMonth} {currentYear}
           </div>
@@ -274,7 +274,7 @@ const structuredData = {
             <span style={{ background: "linear-gradient(135deg, var(--text) 0%, var(--muted) 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>for {currentMonth} {currentYear}</span>
           </h1>
           <p style={{ fontSize: "clamp(1rem, 2.5vw, 1.25rem)", color: "var(--muted)", maxWidth: "650px", margin: "0 auto 2.5rem", lineHeight: 1.7 }}>
-            Browse <strong style={{ color: "var(--text)" }}>{totalDeals}+ verified Udemy promo codes, coupons, and deals</strong> for <strong style={{ color: "var(--text)" }}>premium courses</strong>. Save up to <strong style={{ color: "var(--brand)" }}>{maxSavings}%</strong> on programming, web development, data science, and marketing — updated daily.
+            Browse <strong style={{ color: "var(--text)" }}>{totalDeals}+ verified Udemy promo codes, coupons, and deals</strong> for <strong style={{ color: "var(--text)" }}>premium courses</strong>. Save up to <strong style={{ color: "#4ADE80" }}>{maxSavings}%</strong> on programming, web development, data science, and marketing — updated daily.
           </p>
         </div>
       </section>
@@ -333,7 +333,7 @@ const structuredData = {
     {/* ── CATEGORIES ── */}
     <section class="hp-deals-cats">
       <div class="container" style={{ maxWidth: "1280px" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(167,243,208,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "#A7F3D0", textTransform: "uppercase", letterSpacing: "0.06em" }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
           Browse by Topic
         </div>
@@ -344,7 +344,7 @@ const structuredData = {
           Find Udemy coupon codes in {categories.length} categories — from programming and data science to design, marketing, and more.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", justifyContent: "center" }}>
-          <a href="/deals" style={{ fontSize: "0.78rem", fontWeight: 600, color: "white", textDecoration: "none", padding: "3px 10px", borderRadius: "100px", border: "1px solid var(--brand)", background: "var(--brand)" }}>All</a>
+          <a href="/deals" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#080b12", textDecoration: "none", padding: "3px 10px", borderRadius: "100px", border: "1px solid #7DD3FC", background: "#7DD3FC" }}>All</a>
           {categories.slice(0, 15).map((cat: string) => (
             <a href={`/categories/${slugifyCategory(cat)}`} style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--muted)", textDecoration: "none", padding: "3px 10px", borderRadius: "100px", border: "1px solid var(--border)", background: "var(--bg)" }}>{cat}</a>
           ))}
@@ -355,7 +355,7 @@ const structuredData = {
     {/* ── DEALS GRID ── */}
     <section class="hp-deals-list container">
         <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(125,211,252,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "#7DD3FC", textTransform: "uppercase", letterSpacing: "0.06em" }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
             Latest Deals
           </div>
@@ -417,7 +417,7 @@ const structuredData = {
                 const isActive = p === currentPage;
                 const href = p === 1 ? `${baseDealsPath}${langQuery}` : `${baseDealsPath}/${p}${langQuery}`;
                 return isActive
-                  ? <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "white", width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "6px", border: "1px solid var(--brand)", background: "var(--brand)" }}>{p}</span>
+                  ? <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#080b12", width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "6px", border: "1px solid #7DD3FC", background: "#7DD3FC" }}>{p}</span>
                   : <a href={href} style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--text)", textDecoration: "none", width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "6px", border: "1px solid var(--border)" }}>{p}</a>;
               })}
             </div>
@@ -436,7 +436,7 @@ const structuredData = {
       <section class="hp-deals-verify">
         <div class="container" style={{ maxWidth: "1280px" }}>
           <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "1rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(74,222,128,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "1rem", fontSize: "0.75rem", fontWeight: 700, color: "#4ADE80", textTransform: "uppercase", letterSpacing: "0.06em" }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
               Real-Time Verification
             </div>
@@ -452,7 +452,7 @@ const structuredData = {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.5rem" }}>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand)"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14" stroke="white" stroke-width="1.5"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#7DD3FC"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14" stroke="white" stroke-width="1.5"/></svg>
                   <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>Live Coupon Checking</span>
                 </div>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: 0 }}>
@@ -461,24 +461,24 @@ const structuredData = {
               </div>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#4ADE80"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                   <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>Trusted & Transparent</span>
                 </div>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: "0 0 0.75rem" }}>
                   CourseSpeak is committed to full transparency. Every coupon is verified against Udemy before listing, and we clearly disclose our affiliate relationships. Our recommendations are based on real-time availability, not commissions — so you always get working coupons you can trust.
                 </p>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: "0 0 0.75rem" }}>
-                  Browse <a href="/categories" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>categories</a> or view <a href="/deals" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>all deals</a>.
+                  Browse <a href="/categories" style={{ color: "#7DD3FC", textDecoration: "none", fontWeight: 600 }}>categories</a> or view <a href="/deals" style={{ color: "#7DD3FC", textDecoration: "none", fontWeight: 600 }}>all deals</a>.
                 </p>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: 0 }}>
-                  Learn how <a href="https://teach.udemy.com/update-for-instructors-improving-free-coupons-better-targeting-higher-quality-learning/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>Udemy improves free coupons</a> for better targeting and learning quality.
+                  Learn how <a href="https://teach.udemy.com/update-for-instructors-improving-free-coupons-better-targeting-higher-quality-learning/" target="_blank" rel="noopener noreferrer" style={{ color: "#7DD3FC", textDecoration: "none", fontWeight: 600 }}>Udemy improves free coupons</a> for better targeting and learning quality.
                 </p>
               </div>
             </div>
             <div style={{ marginTop: "1.5rem", paddingTop: "1.25rem", borderTop: "1px solid var(--border)" }}>
               <p style={{ color: "var(--muted)", fontSize: "0.85rem", lineHeight: 1.7, margin: 0 }}>
                 <strong style={{ color: "var(--text)" }}>Affiliate Disclosure:</strong> CourseSpeak is an affiliate marketing platform. We earn small commissions from qualifying purchases made through our links. This helps us maintain and improve CourseSpeak at no cost to you. Our affiliate relationships do not influence which courses we recommend.{" "}
-                <a href="/affiliate-disclosure" style={{ color: "var(--brand)", textDecoration: "underline" }}>Read Full Disclosure</a>
+                <a href="/affiliate-disclosure" style={{ color: "#7DD3FC", textDecoration: "underline" }}>Read Full Disclosure</a>
               </p>
             </div>
           </div>
@@ -600,10 +600,10 @@ const structuredData = {
   }
   .hp-deals-hero > div { position: relative; z-index: 1; }
   .hp-deals-subhero { background: var(--card); border-bottom: 1px solid var(--border); padding: 1.5rem 0; text-align: center; }
-  .hp-deals-statwrap { padding: 0 0 2rem; border-bottom: 1px solid rgba(212,167,55,.28); }
+  .hp-deals-statwrap { padding: 0 0 2rem; border-bottom: 1px solid var(--border); }
 
   .hp-deals-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
-  .hp-deals-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: .35rem; }
+  .hp-deals-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7DD3FC; margin-bottom: .35rem; }
   .hp-deals-section-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .3rem; }
   .hp-deals-section-head p { margin: 0; color: var(--muted); font-size: .9rem; }
   .hp-deals-section-head > a, .hp-deals-about-links a { color: var(--brand); font-weight: 700; font-size: .85rem; text-decoration: none; }
@@ -613,10 +613,15 @@ const structuredData = {
   .hp-deals-faq-grid, .hp-deals-about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
   .hp-deals-faq-card, .hp-deals-about-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1.3rem; text-align: left; }
   .hp-deals-faq-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
-  .hp-deals-faq-num, .hp-deals-about-num { color: var(--brand); font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .hp-deals-faq-num { color: #7DD3FC; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .hp-deals-about-num { color: #A7F3D0; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
   .hp-deals-faq-card h3, .hp-deals-about-card h3 { margin: 0 0 .4rem; font-size: .95rem; color: var(--text); line-height: 1.4; }
   .hp-deals-faq-card p, .hp-deals-about-card p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.7; }
   .hp-deals-about-links { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  .hp-deals-stats .stat-box:nth-child(1) .stat-icon svg { color: #7DD3FC; }
+  .hp-deals-stats .stat-box:nth-child(2) .stat-icon svg { color: #C9C9CF; }
+  .hp-deals-stats .stat-box:nth-child(3) .stat-icon svg { color: #A7F3D0; }
+  .hp-deals-stats .stat-box:nth-child(4) .stat-icon svg { color: #4ADE80; }
   .hp-deals-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; max-width: 850px; margin: 0 auto; }
   .hp-deals-cats { background: var(--card); border-top: 1px solid var(--border); padding: 3rem 1.5rem 2rem; text-align: center; }
   .hp-deals-list { padding: 3rem 1rem 4rem; }
