@@ -16,7 +16,7 @@
 [![Daily Blog](https://img.shields.io/badge/Daily_Coupon_Blog-Updated_Every_Day-6366F1?style=for-the-badge)](https://coursespeak.com/blog)
 [![Admin](https://img.shields.io/badge/Admin_Dashboard-Full_CRUD_Built_In-6D28D9?style=for-the-badge)](https://coursespeak.com)
 
-CourseSpeak.com is a high-performance Udemy coupon platform trusted by learners worldwide. Built with Astro 7.4, React, and Tailwind CSS — featuring a full admin dashboard, sub-second load times, and 1.5k verified free Udemy coupons across 12 categories and 409+ topics, updated daily. Featured in the Official Astro Showcase March 2026.
+CourseSpeak.com is a high-performance Udemy coupon platform trusted by learners worldwide. Built with Astro 7.5, React, and Tailwind CSS — featuring a full admin dashboard, sub-second load times, and 1.5k verified free Udemy coupons across 12 categories and 409+ topics, updated daily. Featured in the Official Astro Showcase March 2026.
 
 Get free Udemy courses at [coursespeak.com/deals](https://coursespeak.com/deals)
 
@@ -38,12 +38,12 @@ Get free Udemy courses at [coursespeak.com/deals](https://coursespeak.com/deals)
 
 ## What Makes CourseSpeak Different
 
-Most Udemy coupon sites are basic static pages. [CourseSpeak](https://coursespeak.com) ships a complete admin dashboard built into the  Astro 7.4 static architecture — full CRUD management of 1,443 courses via a browser UI, with zero backend server and sub-second page loads.
+Most Udemy coupon sites are basic static pages. [CourseSpeak](https://coursespeak.com) ships a complete admin dashboard built into the  Astro 7.4 static architecture — full CRUD management of 1.5K courses via a browser UI, with zero backend server and sub-second page loads.
 
 - Built-in admin dashboard with add, edit, delete for all course deals
 - GitHub API integration — admin changes commit directly to the repository
 - WYSIWYG rich text editor for course descriptions
-- Astro 7.4 static generation — 2,000+ pages built in under 60 seconds
+- Astro 7.5 static generation — 2,000+ pages built in under 60 seconds
 - Sub-second page loads with zero backend server
 - Schema.org structured data on every page for rich search results
 - Mobile-first responsive design with Tailwind CSS
@@ -148,7 +148,7 @@ Why are courses free? Udemy instructors release 100% OFF coupons to attract firs
 | Metric | Value |
 |---|---|
 | Checked Listings | Every deal shows a checked date |
-| Verified Deals | 1,502 in database |
+| Verified Deals | 1.5K in database |
 | Categories | 12 main categories |
 | Topic Pages | 409+ subcategories |
 | Instructor Profiles | 471+ |
@@ -183,7 +183,7 @@ Technical SEO implemented across every page:
 
 | Layer | Technology |
 |---|---|
-| Framework | [Astro 7.4](https://astro.build/), static site generation |
+| Framework | [Astro 7.5](https://astro.build/), static site generation |
 | UI Components | [React](https://react.dev) |
 | Styling | [Tailwind CSS](https://tailwindcss.com) |
 | Deployment | [GitHub Pages](https://github.com) |
@@ -198,7 +198,7 @@ Performance: 2,000+ static pages, sub-second load times, mobile-first, all Core 
 
 ## Admin Dashboard
 
-[CourseSpeak](https://coursespeak.com) includes a production-ready admin panel built into the Astro 7.4 static architecture — a rare capability for a fully static site.
+[CourseSpeak](https://coursespeak.com) includes a production-ready admin panel built into the Astro 7.5 static architecture — a rare capability for a fully static site.
 
 - Add, edit, and delete Udemy course deals via browser UI
 - Rich text WYSIWYG editor for course descriptions
@@ -295,6 +295,6 @@ This repository and everything in it — including but not limited to the source
 
 ---
 
-Get 1.5K free Udemy courses with verified 100% OFF coupons at [CourseSpeak.com](https://coursespeak.com) — admin dashboard, Astro 7.4, updated daily.
+Get 1.5K free Udemy courses with verified 100% OFF coupons at [CourseSpeak.com](https://coursespeak.com) — admin dashboard, Astro 7.5, updated daily.
 
 © 2026 CourseSpeak. All Rights Reserved.

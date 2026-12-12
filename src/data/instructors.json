@@ -463,7 +463,8 @@
     "image": "https://img-c.udemycdn.com/user/200_H/247079500_9b0f_13.jpg"
   },
   "hussein-nasser": {
-    "image": "https://img-c.udemycdn.com/user/200_H/58408772_dca4.jpg"
+    "image": "https://img-c.udemycdn.com/user/200_H/58408772_dca4.jpg",
+    "about": "Early in my career 20 years ago I built database applications without fully grasping their inner mechanics. Facing performance issues, racing conditions bug and even corruption often left me helpless. I resolved to truly understand the workings of database systems, ensuring I knew every query from my app and its execution in the db and what I choose to make as a transaction and what I make into an atomic query. From that day I have fascinated by pursuing deep understanding of what is happening behind the scenes in software. If you follow me here you would see deep dive posts about backend, databases and operating systems. If you enjoy pursing the internals, I think you may like my courses."
   },
   "tomas-george": {
     "image": "https://img-c.udemycdn.com/user/200_H/23566298_e66f_4.jpg",
