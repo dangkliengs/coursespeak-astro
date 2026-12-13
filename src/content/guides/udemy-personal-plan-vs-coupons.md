@@ -1,6 +1,6 @@
 ---
 title: "Udemy Personal Plan vs Coupons: Which Is Cheaper in 2026?"
-description: "Personal Plan is a subscription that rents access. Coupons give you individual courses for life. Here is the honest math, the hidden catches, and when each one wins."
+description: "Personal Plan rents access; coupons give you courses for life. The honest math, hidden catches, and when each option actually wins."
 pubDate: 2026-12-07
 updatedAt: 2026-12-08
 author: "Josh Smith"

@@ -1,6 +1,6 @@
 ---
 title: "AWS Certification Path: Which Exam Should You Take First?"
-description: "A practical AWS certification roadmap by role — cloud, developer, operations, data and AI — with what each exam proves, what to take first, and how voucher pricing fits in."
+description: "A practical AWS certification roadmap by role — cloud, developer, operations, data and AI — with what each exam proves and which to take first."
 pubDate: 2026-12-10
 updatedAt: 2026-12-10
 author: "Josh Smith"

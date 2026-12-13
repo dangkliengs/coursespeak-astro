@@ -47,7 +47,7 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
             "name": "Why is my Udemy coupon not working?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The most common reason is that the coupon has expired or hit its redemption limit (usually 1,000 uses). Other causes: you navigated to the Udemy course directly instead of via the CourseSpeak link, you're already enrolled in the course, or your browser has cached the old page price. Try opening the CourseSpeak link in a fresh browser tab."
+              "text": "The most common reason is that the coupon's seats ran out or its end date passed. Free coupons are capped at 10 redemptions over 5 days (open) or 100 over 31 days (targeted). Other causes: you navigated to the Udemy course directly instead of via the CourseSpeak link, you're already enrolled, or your browser cached the old price. Try the CourseSpeak link in a fresh tab."
             }
           },
           {
@@ -265,7 +265,7 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
                 },
                 {
                   problem: "\"Coupon not valid\" or \"Coupon not found\" error",
-                  causes: "Coupon has been fully redeemed (hit the 1,000 use cap) or the instructor revoked it",
+                  causes: "Coupon's seats are gone (10 for open, 100 for targeted free coupons) or the instructor revoked it",
                   fix: "The coupon is gone. Return to CourseSpeak — instructors often re-issue coupons. Alternatively, Udemy frequently has sales where the same course is $9.99–$14.99."
                 },
                 {
@@ -305,9 +305,9 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
             </div>
 
             <div class="callout callout-info" style="margin-top:1rem;">
-              <strong>General rule:</strong> If a coupon is not working, the #1 cause is expiry — not a browser issue.
-              100% off coupons are capped at ~1,000 uses and can be fully redeemed within hours of being shared.
-              The solution is almost always: return to CourseSpeak and find a fresher listing.
+              <strong>General rule:</strong> If a coupon is not working, the #1 cause is that its seats ran out — not a browser issue.
+              Free coupons allow 10 redemptions over 5 days (open) or 100 over 31 days (targeted), and popular courses
+              can use them up within hours. The solution is almost always: return to CourseSpeak and find a fresher listing.
             </div>
           </section>
 
@@ -339,6 +339,11 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
                 </div>
               ))}
             </div>
+            <p style="font-size:0.85rem; color:var(--muted); line-height:1.65;">
+              This applies to a <strong>paid course enrolled with a coupon</strong>. A course Udemy lists as “Free”
+              has no certificate — see the <a href="/guides/free-course-vs-coupon-certificate" style={{ color: 'var(--brand)' }}>free course vs coupon guide</a>
+              for the price-box check.
+            </p>
           </section>
 
           <!-- ── FAQ ── -->
@@ -348,7 +353,7 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
             </h2>
             <div style="display:flex; flex-direction:column; gap:0.75rem;">
               {[
-                { q: "Why is my Udemy coupon not working?", a: "The most common reason is expiry or hitting the 1,000-use cap. Other causes: you went to Udemy directly instead of via the CourseSpeak link, you're already enrolled, or the instructor removed the coupon. Solution: click the CourseSpeak button again in a fresh tab. If still broken, the coupon is gone — check for a newer listing." },
+                { q: "Why is my Udemy coupon not working?", a: "Most often the seats ran out (10 for open, 100 for targeted free coupons) or the end date passed. Other causes: you went to Udemy directly instead of via the CourseSpeak link, you're already enrolled, or the instructor removed the coupon. Click the CourseSpeak button again in a fresh tab. If still broken, look for a newer listing." },
                 { q: "Why does Udemy still show the full price after I clicked the link?", a: "The coupon is likely expired. Try refreshing the page or opening the link in a private window. If the full price persists, return to CourseSpeak — instructors sometimes re-issue coupons periodically." },
                 { q: "Do I need to type the coupon code manually?", a: "No. The CourseSpeak redemption link has the coupon embedded in the URL. Clicking the button takes you directly to Udemy with the discount already applied. You can also find the full coupon code on the deal page if you want to enter it manually." },
                 { q: "Can I use a coupon if I already own the course?", a: "No — Udemy won't apply a coupon to a course you already own. Check your Udemy library (My Learning) — if you enrolled previously, you already have full access." },

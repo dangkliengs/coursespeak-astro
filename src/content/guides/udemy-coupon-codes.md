@@ -1,6 +1,6 @@
 ---
-title: "Udemy Coupon Codes: How They Work & Why They Expire (2026)"
-description: "Udemy coupons come from two places: automatic sitewide sales and instructor codes with hard caps. Here is how each works, how to redeem them, and which '100% off' claims to ignore."
+title: "Udemy Coupon Codes: How They Work & Why They Expire"
+description: "Udemy coupons come from sitewide sales and instructor codes with hard caps. How each works, how to redeem them, and which '100% off' claims to ignore."
 pubDate: 2026-12-07
 updatedAt: 2026-12-08
 author: "Josh Smith"
@@ -42,7 +42,7 @@ Udemy's instructor documentation describes several coupon types. The exact rules
 
 - **Current best price.** Applies the best available discount. Short-lived, typically days.
 - **Custom price.** The instructor picks a price or percentage. Runs longer, often about a month.
-- **Free (open).** A 100% off code anyone can use. Historically capped around 10 redemptions over 5 days.
+- **Free (open).** A 100% off code anyone can use. Capped at 10 redemptions over 5 days.
 - **Free (targeted).** A 100% off code sent to specific people. Bigger cap, usually up to 100 students over 31 days.
 
 That last row explains the entire free-coupon economy. A public “100% off” code is a small batch with a short clock. If a site lists hundreds of them as “permanent”, something is off.
@@ -51,7 +51,7 @@ That last row explains the entire free-coupon economy. A public “100% off” c
 
 This is the part most coupon pages leave out. Udemy's instructor documentation and community announcements have described free coupons as heavily capped:
 
-- **Open free coupons** were reduced to about 10 redemptions, valid for 5 days after activation.
+- **Open free coupons** allow 10 redemptions over 5 days after activation, down from 1,000 under the old rules.
 - **Targeted free coupons** allow up to 100 redemptions or 31 days, whichever comes first.
 - Instructors can create a limited number of coupons per course each month, with free coupons restricted further.
 
@@ -257,7 +257,7 @@ Yes, instructors can create free coupons, but they are capped. Udemy's documenta
 
 ### Do free Udemy courses include a certificate?
 
-Yes. A course enrolled through a 100% off coupon is a normal enrollment: lifetime access, course resources, and an Udemy completion certificate when you finish.
+A paid course enrolled with a 100% off coupon does: it is a normal paid enrollment with lifetime access, course resources, and an Udemy completion certificate when you finish. A course Udemy lists as “Free” does not offer a certificate, except enrollments made before 17 March 2020. Our [free course vs coupon certificate guide](/guides/free-course-vs-coupon-certificate) shows how to tell the two apart from the price box.
 
 ### Does Udemy refund courses and subscriptions?
 

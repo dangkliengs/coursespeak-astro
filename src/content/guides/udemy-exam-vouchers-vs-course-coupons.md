@@ -1,6 +1,6 @@
 ---
-title: "Exam Vouchers vs Course Coupons: What to Buy First (2026)"
-description: "One gets you a prep course for free. The other pays for the certification exam itself. Here is the difference, how to buy vouchers safely, and how to avoid the common scams."
+title: "Exam Vouchers vs Course Coupons: What to Buy First"
+description: "One gets you a prep course for free. The other pays for the exam itself. How to buy vouchers safely, avoid scams, and choose the right order."
 pubDate: 2026-12-08
 updatedAt: 2026-12-08
 author: "Josh Smith"

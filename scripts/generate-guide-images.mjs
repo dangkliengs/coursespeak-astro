@@ -34,8 +34,13 @@ const OUT_DIR = 'public/images/guides';
 const SPECS = {
   'udemy-coupon-codes': {
     keyword: 'COUPONS',
-    lines: ['Udemy Coupon Codes', 'What Works in 2026'],
+    lines: ['Udemy Coupon Codes', 'How & Why They Expire'],
     tag: 'UDEMY COUPONS',
+  },
+  'free-course-vs-coupon-certificate': {
+    keyword: 'CERT',
+    lines: ['Free Course or Coupon?', 'Which Certificate?'],
+    tag: 'CERTIFICATES',
   },
   'udemy-personal-plan-vs-coupons': {
     keyword: 'PLAN',

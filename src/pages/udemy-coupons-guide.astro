@@ -66,7 +66,7 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
             "name": "How long do Udemy coupons last?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Udemy coupon validity varies. 100% off coupons are typically valid for 3–7 days and have a limited redemption count — often 1,000 uses. Once the limit is reached, the coupon stops working even before its expiry date. Instructor discount coupons (80–95% off) can last longer, sometimes several weeks."
+              "text": "Udemy coupon validity depends on the coupon type. Free (100% off) coupons are capped at 10 redemptions over 5 days for open coupons, or 100 redemptions over 31 days for targeted coupons. A coupon can stop working when its seats run out, long before its end date. Instructor discount coupons (80–95% off) can last longer, sometimes several weeks."
             }
           },
           {
@@ -74,7 +74,7 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
             "name": "Do free Udemy courses give completion certificates?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. All Udemy courses — whether accessed free via coupon or purchased at full price — include a certificate of completion. You can download it as a PDF or share it directly to your LinkedIn profile."
+              "text": "Paid courses include a certificate of completion — including a paid course you enroll in for $0 with a 100% off coupon. Courses Udemy lists as free do not offer a certificate (except enrollments made before 17 March 2020). Download the PDF from your Udemy dashboard or share it to LinkedIn."
             }
           },
           {
@@ -176,7 +176,8 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
             <div class="callout callout-info">
               <strong>Good to know:</strong> When you enroll in a course using a 100% off coupon, you get the
               exact same course as paying students — lifetime access, all video content, downloadable resources,
-              and a certificate of completion. The coupon does not limit what you receive.
+              and a certificate of completion. The coupon does not limit what you receive. A course Udemy lists as
+              “Free” is different: it has no certificate. See our <a href="/guides/free-course-vs-coupon-certificate">free course vs coupon guide</a>.
             </div>
           </section>
 
@@ -203,7 +204,7 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
                   <tr>
                     <td><strong>100% Off Coupon</strong></td>
                     <td>Free ($0.00)</td>
-                    <td>3–7 days or 1,000 uses (whichever comes first)</td>
+                    <td>5 days / 10 uses (open) or 31 days / 100 uses (targeted)</td>
                     <td>Instructor</td>
                   </tr>
                   <tr>
@@ -230,8 +231,9 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
 
             <p style="margin-top:1rem;">
               The most valuable type — and the focus of CourseSpeak — is the <strong>100% off instructor coupon</strong>.
-              These give you a fully paid course at zero cost, but they expire fast. A popular course can exhaust
-              1,000 redemptions within hours of a coupon being shared.
+              These give you a fully paid course at zero cost, but the seats are tiny. An open coupon allows
+              10 redemptions over 5 days; a targeted one allows 100 over 31 days. A popular course can use them
+              up within hours.
             </p>
           </section>
 
@@ -368,7 +370,7 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
 
             <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:1rem;">
               {[
-                { title: "Act within hours, not days", tip: "100% off coupons are capped at 1,000 uses. Popular courses can burn through that in under 6 hours after a coupon is shared. Check CourseSpeak daily and redeem immediately when you spot a course you want." },
+                { title: "Act within hours, not days", tip: "Free coupons have 10 seats (open) or 100 (targeted), and popular courses burn through them in hours. Check CourseSpeak daily and redeem immediately when you spot a course you want." },
                 { title: "Wishlist first, filter later", tip: "Don't enroll in every free course you see — your Udemy library gets overwhelming fast. Only enroll if you genuinely plan to start the course within 30 days. Quality matters more than quantity." },
                 { title: "Subscribe to category alerts", tip: "Sign up for CourseSpeak's newsletter to get notified when new coupons drop in your category — Python, data science, web dev, cybersecurity, and more." },
                 { title: "Use Udemy's 30-day refund", tip: "If you purchase a course at a low sale price (not free via coupon) and aren't satisfied, Udemy offers a 30-day money-back guarantee with no questions asked." },
@@ -396,8 +398,8 @@ const monthYear = new Date().toLocaleDateString('en-US', { year: 'numeric', mont
             <div style="display:flex; flex-direction:column; gap:0.75rem;">
               {[
                 { q: "Are Udemy coupons legitimate and safe to use?", a: "Yes. Udemy coupons are official promotional codes issued by Udemy or instructors. They're standard marketing tools — not hacks or exploits. CourseSpeak only lists coupons from verified Udemy instructor and affiliate sources." },
-                { q: "How long do Udemy coupons last?", a: "100% off coupons are valid for 3–7 days and are limited to ~1,000 uses. Whichever limit is hit first ends the coupon. High-discount coupons (80–95% off) can last several weeks. Always redeem as soon as you find one you want." },
-                { q: "Do free Udemy courses include a completion certificate?", a: "Yes. All Udemy courses — enrolled via coupon or purchased — include a certificate of completion. You can download it as a PDF or share it to LinkedIn directly from your Udemy dashboard." },
+                { q: "How long do Udemy coupons last?", a: "Free (100% off) coupons are capped at 10 redemptions over 5 days (open) or 100 over 31 days (targeted). The seats often run out before the end date. High-discount coupons (80–95% off) can last several weeks. Always redeem as soon as you find one you want." },
+                { q: "Do free Udemy courses include a completion certificate?", a: "It depends what 'free' means. A paid course you get for $0 with a coupon includes the certificate. A course Udemy lists as free does not, except enrollments made before 17 March 2020. Check the price box: 'Free' means no certificate; a crossed-out price with $0 means certificate included." },
                 { q: "Can I use more than one coupon per course?", a: "No. Udemy allows only one coupon per course enrollment. If multiple coupons exist for the same course, choose the one with the highest discount (ideally 100% off)." },
                 { q: "What if the coupon has expired by the time I try to use it?", a: "If the coupon is expired, Udemy redirects you to the full-price page. Return to CourseSpeak to check if a newer coupon has been listed. Instructors often re-issue coupons periodically. Alternatively, Udemy's regular sales often price courses at $9.99–$14.99." },
                 { q: "Is there a limit to how many free Udemy courses I can get?", a: "Udemy does not officially cap the number of coupon enrollments per account. You can enroll in as many courses as you find valid coupons for. However, Udemy may restrict accounts showing suspicious activity (e.g., mass enrollment with no course progress)." },
