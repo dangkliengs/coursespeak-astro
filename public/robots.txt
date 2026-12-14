@@ -15,8 +15,8 @@ Disallow: /admin/
 Disallow: /admin/deals/
 Disallow: /admin/analytics/
 Disallow: /api/
-Disallow: /_astro/
-Disallow: /_image/
+# /_astro/ (CSS/JS bundles) and /_image/ must stay crawlable so Googlebot
+# can render the page the way users see it — blocked assets break rendering.
 Disallow: /*.json$
 
 # Allow specific important areas

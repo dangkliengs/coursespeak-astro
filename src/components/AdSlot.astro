@@ -92,11 +92,12 @@ const styleReserve = `min-height:${defaultMinHeight}px`;
         if (!container) return;
         var ins = container.querySelector("ins.adsbygoogle");
         if (!ins) return;
-        // Skip if already filled by AdSense
-        if (ins.dataset.adPushed === "true") return;
+        // Guard on the wrapper — never add attributes to the <ins> AdSense tag.
+        // Google only permits a limited set of ad-code modifications.
+        if (container.dataset.adPushed === "true") return;
         function push() {
-          if (ins.dataset.adPushed === "true") return;
-          ins.dataset.adPushed = "true";
+          if (container.dataset.adPushed === "true") return;
+          container.dataset.adPushed = "true";
           try {
             (window.adsbygoogle = window.adsbygoogle || []).push({});
           } catch (e) {}
@@ -106,8 +107,16 @@ const styleReserve = `min-height:${defaultMinHeight}px`;
           push();
           return;
         }
-        // Below-fold units: push only when actually entering the viewport
-        // (strict lazy — avoids "iframe below the fold" warnings)
+        // Above/near-fold units: push immediately so the auction starts and
+        // crawlers see a filled slot. Strict 0px lazy made the code look broken.
+        try {
+          var rect = container.getBoundingClientRect();
+          if (rect.top < window.innerHeight * 1.2) {
+            push();
+            return;
+          }
+        } catch (e) {}
+        // Below-fold units: start slightly before entering the viewport.
         var io = new IntersectionObserver(
           function (entries) {
             for (var i = 0; i < entries.length; i++) {
@@ -118,7 +127,7 @@ const styleReserve = `min-height:${defaultMinHeight}px`;
               }
             }
           },
-          { rootMargin: "0px", threshold: 0 }
+          { rootMargin: "400px 0px" }
         );
         io.observe(container);
       })();

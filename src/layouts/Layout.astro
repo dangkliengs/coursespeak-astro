@@ -11,6 +11,8 @@ interface Props {
   canonical?: string;
   /** Robots directive, e.g. "noindex, follow". Defaults to indexable. */
   robots?: string;
+  /** Set false on thin/utility pages: no AdSense loader (incl. Auto Ads). */
+  ads?: boolean;
   /** Comma-separated keywords for pages that need explicit topical signals. */
   keywords?: string;
   /** ISO date for article:published_time / og:updated_time style signals. */
@@ -31,12 +33,17 @@ const {
   type = "website",
   canonical,
   robots,
+  ads = true,
   keywords,
   publishedTime,
   modifiedTime,
   imageWidth = 1200,
   imageHeight = 630,
 } = Astro.props;
+
+// Never load AdSense (including Auto Ads) on noindex/thin pages, or when a
+// page explicitly opts out. Ads there are a placement-policy risk.
+const showAds = ads && !/\bnoindex\b/i.test(robots || "");
 
 const siteUrl = import.meta.env.SITE || "https://coursespeak.com";
 // Normalize canonical to always have trailing slash (matches sitemap + trailingSlash:'always')
@@ -288,9 +295,11 @@ const siteNavLd = {
 
 
 
-    <!-- AdSense: eager async load (revenue-optimal). Auto Ads + manual units share this library. -->
-    <meta name="google-adsense-account" content="ca-pub-8220442576502761" />
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8220442576502761" crossorigin="anonymous"></script>
+    <!-- AdSense: eager async load. Auto Ads + manual units share this library. -->
+    {showAds && (
+      <meta name="google-adsense-account" content="ca-pub-8220442576502761" />
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8220442576502761" crossorigin="anonymous"></script>
+    )}
 
     <style>
       body {
@@ -848,9 +857,9 @@ const siteNavLd = {
   <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="top-alert" id="siteAlert" role="region" aria-label="Black Friday deal">
-      <span class="alert-message">🔥 Research, analyze, and make decisions with AI, taught by <strong>Google experts.</strong> </span>
+      <span class="alert-message">🔥 Take the lead | <strong>Learn the latest AI skills from $12.99</strong> until Dec 18.</span>
       <span class="alert-actions">
-        <a href="https://trk.udemy.com/4a4br1" target="_blank" rel="noopener noreferrer" class="alert-button">Get Deals</a>
+        <a href="https://trk.udemy.com/c/6564357/4192355/39854" target="_blank" rel="noopener noreferrer" class="alert-button">Get Deals</a>
         <button class="close-btn" id="siteAlertClose" aria-label="Dismiss Black Friday deal">✕</button>
       </span>
     </div>
