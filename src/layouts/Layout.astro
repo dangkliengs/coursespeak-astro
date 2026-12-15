@@ -404,9 +404,8 @@ const siteNavLd = {
       }
 
       .site-header {
-        background: linear-gradient(180deg, rgba(212, 167, 55, 0.12) 0%, rgba(212, 167, 55, 0.04) 100%);
+        background: var(--bg-secondary);
         border-bottom: 1px solid rgba(212, 167, 55, 0.35);
-        backdrop-filter: blur(8px);
         position: sticky;
         top: 0;
         z-index: 100;
@@ -813,13 +812,14 @@ const siteNavLd = {
       }
       .footer-badge {
         font-size: 0.58rem;
+        font-weight: 700;
         line-height: 1;
         letter-spacing: 0.08em;
         padding: 3px 6px;
         border-radius: 999px;
-        border: 1px solid rgba(212, 167, 55, 0.4);
-        background: rgba(212, 167, 55, 0.12);
-        color: #E8C547;
+        border: 1px solid #7DD3FC;
+        background: #7DD3FC;
+        color: #080b12;
       }
       .footer-social {
         display: inline-flex;

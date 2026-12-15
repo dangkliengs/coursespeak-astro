@@ -39,9 +39,16 @@ const TIMEZONE = 'Asia/Jakarta';
 const currentDate = new Date();
 const currentMonth = currentDate.toLocaleDateString('en-US', { timeZone: TIMEZONE, month: 'long' });
 const currentYear  = currentDate.toLocaleDateString('en-US', { timeZone: TIMEZONE, year: 'numeric' });
-const todayWIB     = currentDate.toLocaleDateString('en-CA', { timeZone: TIMEZONE });
 
 const totalDeals = allDeals.length;
+
+const avgSavings = (() => {
+  const valid = allDeals.filter((d: any) => d.originalPrice && d.price !== undefined && d.originalPrice > 0);
+  if (valid.length === 0) return 90;
+  const total = valid.reduce((sum: number, d: any) =>
+    sum + ((d.originalPrice - (d.price ?? 0)) / d.originalPrice) * 100, 0);
+  return Math.round(total / valid.length);
+})();
 
 const maxSavings = (() => {
   const valid = allDeals.filter((d: any) => d.originalPrice && d.price !== undefined && d.originalPrice > 0 && d.originalPrice > d.price);
@@ -52,10 +59,6 @@ const maxSavings = (() => {
 })();
 
 const todayAdded = allDeals.filter(isDealAddedToday).length;
-
-const catsSet = new Set<string>();
-allDeals.forEach((d: any) => { if (d.category) catsSet.add(d.category); });
-const categories = Array.from(catsSet).sort();
 
 const latestUpdate = allDeals.reduce((latest: number, d: any) => {
   const t = new Date(d.updatedAt || d.createdAt || 0).getTime();
@@ -71,9 +74,10 @@ else {
   lastVerified = diffHr < 24 ? `${diffHr}h ago` : `${Math.floor(diffHr / 24)}d ago`;
 }
 
-function slugifyCategory(cat: string): string {
-  return cat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
+// Visible freshness signal + matching schema dateModified
+const lastUpdatedDate = latestUpdate > 0 ? new Date(latestUpdate) : currentDate;
+const lastUpdatedLabel = lastUpdatedDate.toLocaleDateString('en-US', { timeZone: TIMEZONE, month: 'short', day: 'numeric', year: 'numeric' });
+const lastUpdatedISO = lastUpdatedDate.toLocaleDateString('en-CA', { timeZone: TIMEZONE });
 
 const pageTitle = `Udemy promo codes, coupons, and deals for ${currentMonth} ${currentYear} — Page ${currentPage} | CourseSpeak`;
 const pageDescription = `Page ${currentPage} of Udemy promo codes, coupons, and deals for ${currentMonth} ${currentYear}. Browse more verified discounted courses with savings up to ${maxSavings}% off. Updated daily.`;
@@ -147,12 +151,12 @@ const structuredData = {
       "description": pageDescription,
       "isPartOf": { "@id": siteUrl },
       "breadcrumb": { "@id": `${currentUrl}#breadcrumb` },
-      "dateModified": todayWIB,
+      "dateModified": lastUpdatedISO,
       "inLanguage": "en-US",
       "mainEntity": {
         "@type": "ItemList",
         "name": `Udemy Deals & Coupon Codes — Page ${currentPage}`,
-        "numberOfItems": allDeals.length,
+        "numberOfItems": currentItems.length,
         "itemListElement": currentItems.map((deal: any, index: number) => ({
           "@type": "ListItem",
           "position": startIndex + index + 1,
@@ -254,10 +258,10 @@ const structuredData = {
           </div>
           <div class="stat-box">
             <div class="stat-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-              {categories.length}
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+              {avgSavings}%
             </div>
-            <div class="stat-label">Categories</div>
+            <div class="stat-label">Avg. discount</div>
           </div>
           <div class="stat-box">
             <div class="stat-icon">
@@ -270,40 +274,14 @@ const structuredData = {
       </div>
     </section>
 
-    {/* ── CATEGORIES ── */}
-    <section style={{ background: "var(--card)", borderTop: "1px solid var(--border)", padding: "2rem 1.5rem", textAlign: "center" }}>
-      <div class="container" style={{ maxWidth: "1280px" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          Browse by Topic
-        </div>
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--text)", margin: "0 0 0.35rem" }}>
-          Course Categories
-        </h2>
-        <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: "0 auto 1rem", maxWidth: "550px", lineHeight: 1.6 }}>
-          Find Udemy coupon codes in {categories.length} categories — from programming and data science to design, marketing, and more.
-        </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", justifyContent: "center" }}>
-          <a href="/deals" style={{ fontSize: "0.78rem", fontWeight: 600, color: "white", textDecoration: "none", padding: "3px 10px", borderRadius: "100px", border: "1px solid var(--brand)", background: "var(--brand)" }}>All</a>
-          {categories.slice(0, 15).map((cat: string) => (
-            <a href={`/categories/${slugifyCategory(cat)}`} style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--muted)", textDecoration: "none", padding: "3px 10px", borderRadius: "100px", border: "1px solid var(--border)", background: "var(--bg)" }}>{cat}</a>
-          ))}
-        </div>
-      </div>
-    </section>
-
     {/* ── DEALS SECTION ── */}
     <section style={{ padding: "3rem 1.5rem 4rem", maxWidth: "1280px", margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(212,167,55,0.1)", padding: "0.35rem 0.85rem", borderRadius: "20px", marginBottom: "0.75rem", fontSize: "0.75rem", fontWeight: 700, color: "var(--brand)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            Page {currentPage} — Continued
-          </div>
           <h2 style={{ fontSize: "1.3rem", fontWeight: 800, color: "var(--text)", margin: "0 0 0.3rem" }}>
-            More Udemy Promo Codes, Coupons & Deals
+            More Udemy deals
           </h2>
           <p style={{ fontSize: "0.9rem", color: "var(--muted)", maxWidth: "650px", margin: "0 auto", lineHeight: 1.6 }}>
-            Browse {totalDeals} more verified Udemy promo codes, coupons, and deals with discounts up to {maxSavings}%. Find courses in programming, web development, data science, and more — all updated {currentMonth} {currentYear}.
+            {totalDeals} verified Udemy coupons with up to {maxSavings}% off · Updated {lastUpdatedLabel}
           </p>
         </div>
         <div class="hp-deals-grid">
@@ -373,7 +351,7 @@ const structuredData = {
                 CourseSpeak is committed to full transparency. Every coupon is verified against Udemy before listing, and we clearly disclose our affiliate relationships. Our recommendations are based on real-time availability, not commissions — so you always get working coupons you can trust.
               </p>
               <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: "0 0 0.75rem" }}>
-                Browse <a href="/categories" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>categories</a> or view <a href="/deals" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>all deals</a>.
+                Browse <a href="/categories" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>categories</a> or explore <a href="/popular" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>popular courses</a>.
               </p>
               <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, margin: 0 }}>
                 Learn how <a href="https://teach.udemy.com/update-for-instructors-improving-free-coupons-better-targeting-higher-quality-learning/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--brand)", textDecoration: "none", fontWeight: 600 }}>Udemy improves free coupons</a> for better targeting and learning quality.

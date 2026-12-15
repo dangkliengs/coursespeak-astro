@@ -28,7 +28,7 @@ html,body{ padding:0; margin:0; background:var(--bg); color:var(--text); font-fa
 .container{ max-width:1280px; margin:0 auto; padding:0 1.5rem; }
 @media (max-width:768px){ .container{ padding:0 1rem; } }
 
-.site-header{ border-bottom:1px solid rgba(30,40,64,0.25); position:sticky; top:0; background:linear-gradient(180deg, rgba(8,11,18,0.28) 0%, rgba(8,11,18,0.08) 100%); backdrop-filter:saturate(140%) blur(6px); -webkit-backdrop-filter:saturate(140%) blur(6px); z-index:1000; }
+.site-header{ border-bottom:1px solid rgba(30,40,64,0.25); position:sticky; top:0; background:var(--bg-secondary); z-index:1000; }
 .site-header .container{ display:flex; align-items:center; height:70px; justify-content:space-between; }
 .site-header a{ color:var(--muted); text-decoration:none; }
 .site-header a:hover{ color:var(--text); }
