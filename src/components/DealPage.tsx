@@ -347,6 +347,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
               </div>
             )}
             <div className="clx-coderow clx-coderow-media" aria-label="Coupon code">
+              <span className="clx-code-label">Coupon Code</span>
               <code>{displayCode}</code>
               <button onClick={copyCoupon} type="button" aria-label="Copy full coupon code to clipboard">{copied ? "✓ Copied" : "Copy"}</button>
             </div>

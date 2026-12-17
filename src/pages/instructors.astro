@@ -103,33 +103,6 @@ for (const inst of instructors) {
 }
 
 // ─────────────────────────────────────────────
-// FRESH FEED for hero
-// ─────────────────────────────────────────────
-function timeAgo(iso: string | undefined): string {
-  if (!iso) return 'new';
-  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.round(hrs / 24);
-  return days <= 1 ? 'today' : `${days}d ago`;
-}
-
-const heroFeed = deals.slice(0, 3).map((d) => {
-  const pct =
-    d.originalPrice && (d.price ?? 0) < d.originalPrice
-      ? Math.round(100 - ((d.price ?? 0) / (d.originalPrice ?? 1)) * 100)
-      : 0;
-  return {
-    href: `/deal/${d.id}`,
-    time: timeAgo(d.updatedAt ?? d.createdAt),
-    cat: d.category || 'Course',
-    title: d.title,
-    save: (d.price ?? 0) === 0 ? 'FREE' : `−${pct}%`,
-  };
-});
-
-// ─────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────
 function getInitials(name: string): string {
@@ -288,10 +261,10 @@ const structuredData = {
       <div class="container il-grid">
         <div class="il-copy">
           <p class="il-eyebrow">
-            <span class="il-blink" aria-hidden="true"></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
             Verified instructor directory · {dealCount.toLocaleString()} coupons
           </p>
-          <h1 class="il-title">Top Udemy <span>Instructors</span></h1>
+          <h1 class="il-title"><span class="il-title-top">Top Udemy</span><br /><span class="il-title-accent">Instructors</span></h1>
           <p class="il-sub">
             Instructors ranked by <strong>{dealCount.toLocaleString()}+ verified coupon deals</strong> shared
             with learners — every code manually checked before listing, updated {currentMonth} {currentYear}.
@@ -316,21 +289,6 @@ const structuredData = {
             <a class="il-btn ghost" href="/deals">Today's new deals</a>
           </div>
         </div>
-        <div class="il-feed">
-          <div class="il-feed-head"><span>Freshly verified</span><a href="/deals">Today's batch →</a></div>
-          <div class="il-feed-body">
-            {heroFeed.map((d) => (
-              <a class="il-feed-line" href={d.href}>
-                <span class="il-feed-time">{d.time}</span>
-                <span class="il-feed-ok">✓</span>
-                <span class="il-feed-cat">{d.cat}</span>
-                <span class="il-feed-title">{d.title}</span>
-                <span class="il-feed-save">{d.save}</span>
-              </a>
-            ))}
-          </div>
-          <div class="il-feed-foot">{instructors.length} instructors ranked · <b>{dealCount.toLocaleString()} coupons</b></div>
-        </div>
       </div>
     </section>
 
@@ -352,7 +310,7 @@ const structuredData = {
 
     {/* ── DIRECTORY SECTION ── */}
     <section style={{ padding: '3rem 1rem 4rem' }}>
-      <div class="container" style={{ maxWidth: '1400px' }}>
+      <div class="container">
 
         {/* Header row — mirrors /deals layout */}
         <div style={{
@@ -360,8 +318,8 @@ const structuredData = {
           marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem',
         }}>
           <div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text)', margin: '0 0 0.25rem' }}>
-              <span style={{ color: 'var(--brand)' }}>Browse</span> Instructors & Coupons
+            <h2 class="il-dir-title">
+              Browse Instructors & Coupons
             </h2>
             <p id="resultCount" style={{ color: 'var(--muted)', margin: 0, fontSize: '0.9rem' }}>
               {instructors.length} instructors found
@@ -411,21 +369,21 @@ const structuredData = {
         </div>
 
         {/* ── LEADERBOARD ── */}
-        <h2 class="il-sec-title" id="leaderboard" style={{ scrollMarginTop: '5rem' }}>
+        <h3 class="il-sec-title" id="leaderboard" style={{ scrollMarginTop: '5rem' }}>
           Top Instructors with Verified Coupons <span class="il-tag">{instructors.length} ranked</span>
-        </h2>
+        </h3>
         <p class="il-sec-desc" style={{ marginBottom: '1rem' }}>Sorted by courses — every code manually checked before listing.</p>
 
         <div class="il-table-wrap" id="leaderboardWrap">
           <table class="il-table">
             <thead>
               <tr>
-                <th class="il-th-rank">#</th>
-                <th class="il-th-name">Instructor</th>
-                <th class="il-th-num">Courses</th>
-                <th class="il-th-num">Avg Disc</th>
-                <th class="il-th-num">Students</th>
-                <th class="il-th-num">Rating</th>
+                <th class="il-th-rank" scope="col">#</th>
+                <th class="il-th-name" scope="col">Instructor</th>
+                <th class="il-th-num" scope="col">Courses</th>
+                <th class="il-th-num" scope="col">Avg Disc</th>
+                <th class="il-th-num" scope="col">Students</th>
+                <th class="il-th-num" scope="col">Rating</th>
               </tr>
             </thead>
             <tbody id="leaderboardBody">
@@ -492,129 +450,101 @@ const structuredData = {
       </div>
     </section>
 
-    {/* ── FAQ — synced with schema, full width grid layout ── */}
-    <section class="card-gradient" style={{ padding: '4rem 1rem' }}>
-      <div class="container" style={{ maxWidth: '1400px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-          <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', fontWeight: 800, color: 'var(--text)', marginBottom: '0.75rem' }}>
-            Frequently Asked Questions About Udemy Instructors
-          </h2>
-          <p style={{ color: 'var(--muted)', fontSize: '1rem', maxWidth: '700px', margin: '0 auto', lineHeight: 1.6 }}>
-            Get answers to common questions about finding, filtering, and enrolling in courses from top Udemy instructors with verified coupons
-          </p>
+    {/* ── ABOUT INSTRUCTORS — SEO Content (6 items) ── */}
+    <section id="about" style={{ padding: '3rem 1rem', background: 'linear-gradient(180deg, rgba(212,167,55,.05), rgba(212,167,55,.01))' }}>
+      <div class="container">
+        <div class="il-section-head">
+          <div>
+            <span class="il-sec-eyebrow">How it works</span>
+            <h2>About Udemy Instructors & Free Coupons</h2>
+            <p>Everything you need to know about finding and using verified coupon codes from top Udemy instructors worldwide</p>
+          </div>
+          <a href="/how-we-verify-udemy-coupons">How we verify →</a>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem' }}>
-          {faqs.map((faq) => (
-            <div style={{
-              background: 'var(--card)', borderRadius: '14px',
-              border: '1px solid var(--border)', overflow: 'hidden',
-            }}>
-              <div style={{ padding: '1.25rem 1.5rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--text)', marginBottom: '0.75rem' }}>
-                  {faq.q}
-                </h3>
-                <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0, fontSize: '0.95rem' }}>
-                  {faq.a}
-                </p>
-              </div>
-            </div>
-          ))}
+        <div class="il-about-grid">
+          <article class="il-about-card">
+            <span class="il-about-num" aria-hidden="true">01</span>
+            <h3>Who Are Top Udemy Instructors?</h3>
+            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
+              CourseSpeak features {instructors.length} verified Udemy instructors with proven track records. These instructors have taught millions of students worldwide and maintain high ratings across their courses. From programming and data science to design and business, our instructors cover all major learning topics with expertise and practical experience.
+            </p>
+          </article>
+
+          <article class="il-about-card">
+            <span class="il-about-num" aria-hidden="true">02</span>
+            <h3>How to Get Free Courses</h3>
+            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
+              Browse our instructor directory, click on any instructor to view their courses, and click the coupon link. You'll be redirected to Udemy with the discount automatically applied. For 100% off coupons, simply click "Enroll Now" and complete checkout without any payment. All courses include full benefits: lifetime access, certificates, and all materials.
+            </p>
+          </article>
+
+          <article class="il-about-card">
+            <span class="il-about-num" aria-hidden="true">03</span>
+            <h3>Verified Coupon System</h3>
+            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
+              Every coupon on CourseSpeak is manually verified before publishing. Our team checks each coupon daily to ensure it works and provides the advertised discount. Expired or invalid coupons are immediately removed, so you can trust that every deal you see is legitimate and ready to use. No broken coupons, ever.
+            </p>
+          </article>
+
+          <article class="il-about-card">
+            <span class="il-about-num" aria-hidden="true">04</span>
+            <h3>Global Instructor Access</h3>
+            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
+              Our instructor directory works globally, serving learners in the US, UK, India, Canada, Australia, Germany, France, Brazil, Japan, and 150+ other countries. All instructors support multiple languages including English, Spanish, Portuguese, French, German, Japanese, Chinese, and more. Find courses in your preferred language and region.
+            </p>
+          </article>
+
+          <article class="il-about-card">
+            <span class="il-about-num" aria-hidden="true">05</span>
+            <h3>Filter & Sort Features</h3>
+            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
+              Use our advanced filters to find the perfect instructor. Filter by category (development, design, business, data science), minimum rating (4.5+, 4.0+, 3.5+), and sort by students, courses, rating, or name. These powerful filtering options help you quickly find instructors that match your learning goals and preferences.
+            </p>
+          </article>
+
+          <article class="il-about-card">
+            <span class="il-about-num" aria-hidden="true">06</span>
+            <h3>Course Benefits Included</h3>
+            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
+              All courses obtained through instructor coupons include full Udemy benefits: lifetime access to course materials, downloadable resources, completion certificates, instructor Q&A support, and all future course updates. You can learn at your own pace, revisit lessons anytime, and showcase your new skills with verified certificates on LinkedIn and your resume.
+            </p>
+          </article>
         </div>
       </div>
     </section>
 
-    {/* ── ABOUT INSTRUCTORS — SEO Content (6 items) ── */}
-    <section style={{ padding: '4rem 1rem', background: 'var(--card)' }}>
-      <div class="container" style={{ maxWidth: '1400px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-          <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', fontWeight: 800, color: 'var(--text)', marginBottom: '0.75rem' }}>
-            About Udemy Instructors & Free Coupons
-          </h2>
-          <p style={{ color: 'var(--muted)', fontSize: '1rem', maxWidth: '700px', margin: '0 auto', lineHeight: 1.6 }}>
-            Everything you need to know about finding and using verified coupon codes from top Udemy instructors worldwide
-          </p>
+    {/* ── FAQ — synced with schema, full width grid layout ── */}
+    <section class="card-gradient" id="faq" style={{ padding: '3rem 1rem' }}>
+      <div class="container">
+        <div class="il-section-head">
+          <div>
+            <span class="il-sec-eyebrow">FAQ</span>
+            <h2>Frequently Asked Questions About Udemy Instructors</h2>
+            <p>Get answers to common questions about finding, filtering, and enrolling in courses from top Udemy instructors with verified coupons</p>
+          </div>
+          <a href="/faq">All FAQs →</a>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
-          <div style={{ background: 'var(--bg)', padding: '2rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--brand)">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-              </svg>
-              Who Are Top Udemy Instructors?
-            </h3>
-            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              CourseSpeak features {instructors.length} verified Udemy instructors with proven track records. These instructors have taught millions of students worldwide and maintain high ratings across their courses. From programming and data science to design and business, our instructors cover all major learning topics with expertise and practical experience.
-            </p>
-          </div>
-
-          <div style={{ background: 'var(--bg)', padding: '2rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(120, 70%, 45%)">
-                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-              </svg>
-              How to Get Free Courses
-            </h3>
-            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              Browse our instructor directory, click on any instructor to view their courses, and click the coupon link. You'll be redirected to Udemy with the discount automatically applied. For 100% off coupons, simply click "Enroll Now" and complete checkout without any payment. All courses include full benefits: lifetime access, certificates, and all materials.
-            </p>
-          </div>
-
-          <div style={{ background: 'var(--bg)', padding: '2rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(210, 100%, 60%)">
-                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
-              </svg>
-              Verified Coupon System
-            </h3>
-            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              Every coupon on CourseSpeak is manually verified before publishing. Our team checks each coupon daily to ensure it works and provides the advertised discount. Expired or invalid coupons are immediately removed, so you can trust that every deal you see is legitimate and ready to use. No broken coupons, ever.
-            </p>
-          </div>
-
-          <div style={{ background: 'var(--bg)', padding: '2rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(35, 90%, 68%)">
-                <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/>
-              </svg>
-              Global Instructor Access
-            </h3>
-            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              Our instructor directory works globally, serving learners in the US, UK, India, Canada, Australia, Germany, France, Brazil, Japan, and 150+ other countries. All instructors support multiple languages including English, Spanish, Portuguese, French, German, Japanese, Chinese, and more. Find courses in your preferred language and region.
-            </p>
-          </div>
-
-          <div style={{ background: 'var(--bg)', padding: '2rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(280, 70%, 60%)">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-              </svg>
-              Filter & Sort Features
-            </h3>
-            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              Use our advanced filters to find the perfect instructor. Filter by category (development, design, business, data science), minimum rating (4.5+, 4.0+, 3.5+), and sort by students, courses, rating, or name. These powerful filtering options help you quickly find instructors that match your learning goals and preferences.
-            </p>
-          </div>
-
-          <div style={{ background: 'var(--bg)', padding: '2rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(200, 70%, 60%)">
-                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
-              </svg>
-              Course Benefits Included
-            </h3>
-            <p style={{ color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              All courses obtained through instructor coupons include full Udemy benefits: lifetime access to course materials, downloadable resources, completion certificates, instructor Q&A support, and all future course updates. You can learn at your own pace, revisit lessons anytime, and showcase your new skills with verified certificates on LinkedIn and your resume.
-            </p>
-          </div>
+        <div class="il-faq-grid">
+          {faqs.map((faq, i) => (
+            <article class="il-faq-card" itemscope itemtype="https://schema.org/Question">
+              <div class="il-faq-row">
+                <span class="il-faq-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <h3 itemprop="name">{faq.q}</h3>
+              </div>
+              <div itemscope itemtype="https://schema.org/Answer" itemprop="acceptedAnswer">
+                <p itemprop="text">{faq.a}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
 
     {/* ── AFFILIATE DISCLOSURE ── */}
     <section style={{ padding: '2.5rem 1rem', background: 'var(--bg)' }}>
-      <div class="container" style={{ maxWidth: '1400px' }}>
+      <div class="container">
         <div style={{ maxWidth: '720px', margin: '0 auto', textAlign: 'center' }}>
           <p style={{ color: 'var(--muted)', fontSize: '0.9rem', lineHeight: 1.7, margin: '0 0 0.5rem' }}>
             <svg style={{ verticalAlign: '-2px', marginRight: '6px' }} width="14" height="14" viewBox="0 0 24 24" fill="var(--brand)" aria-hidden="true">
@@ -631,7 +561,7 @@ const structuredData = {
 
     {/* ── CTA — full width ── */}
     <section class="hero-gradient" style={{ padding: '4rem 1rem' }}>
-      <div class="container" style={{ maxWidth: '1400px' }}>
+      <div class="container">
         <div style={{ maxWidth: '700px', margin: '0 auto', textAlign: 'center' }}>
           <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', fontWeight: 800, color: 'var(--text)', marginBottom: '1rem' }}>
             Find Courses by Category
@@ -670,12 +600,6 @@ const structuredData = {
 </Layout>
 
 <style>
-  .container {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 0 1rem;
-  }
-
   /* Match /deals page global backgrounds */
   .hero-gradient {
     background: linear-gradient(135deg, #080b12 0%, #0f1420 100%);
@@ -687,61 +611,56 @@ const structuredData = {
 
   /* ── LEADERBOARD ── */
   .il-hero {
-    background: linear-gradient(135deg, #080b12 0%, #141a2a 60%, #1a1408 100%);
-    padding: 3.5rem 1rem 3rem;
-    position: relative;
-    overflow: hidden;
+    position: relative; overflow: hidden; text-align: center;
+    padding: 4rem 1rem 1.5rem;
   }
   .il-hero::before {
-    content: ''; position: absolute; top: -100px; left: 12%;
-    width: 380px; height: 380px;
-    background: radial-gradient(circle, rgba(212,167,55,0.16) 0%, transparent 65%);
-    pointer-events: none;
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 55% 50% at 15% -5%, rgba(212,167,55,.28), transparent 62%),
+      radial-gradient(ellipse 45% 40% at 90% 105%, rgba(232,197,71,.16), transparent 68%);
   }
   .il-hero::after {
-    content: ''; position: absolute; bottom: -120px; right: 8%;
-    width: 400px; height: 400px;
-    background: radial-gradient(circle, rgba(232,197,71,0.10) 0%, transparent 65%);
-    pointer-events: none;
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(242,244,246,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(242,244,246,.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 12%, transparent 74%);
   }
   .il-grid {
     position: relative; z-index: 1;
-    display: grid; grid-template-columns: 1.05fr 1fr;
-    gap: 2.5rem; align-items: center;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 2.5rem; text-align: center;
   }
-  .il-copy { min-width: 0; }
+  .il-copy { min-width: 0; display: flex; flex-direction: column; align-items: center; max-width: 900px; }
   .il-eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: 0.75rem; font-weight: 800;
-    letter-spacing: 0.06em; text-transform: uppercase;
-    color: var(--brand); background: var(--brand-soft);
-    border: 1px solid rgba(212,167,55,0.35);
-    border-radius: 999px; padding: 7px 16px;
-    margin: 0 0 1.1rem;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-size: 0.875rem; font-weight: 600;
+    color: #7DD3FC; background: rgba(125,211,252,0.1);
+    border-radius: 9999px; padding: 0.5rem 1rem;
+    margin: 0 0 1.5rem;
   }
-  .il-blink {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--brand); flex-shrink: 0;
-    animation: ilBlip 1.6s infinite;
-  }
-  @keyframes ilBlip { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
   .il-title {
-    font-size: clamp(1.9rem, 4vw, 2.9rem);
-    font-weight: 800; line-height: 1.12;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800; line-height: 1.1;
     letter-spacing: -0.02em; color: var(--text);
     margin: 0 0 0.75rem;
   }
-  .il-title span {
+  .il-title-top {
+    background: linear-gradient(135deg, var(--text) 0%, var(--muted) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .il-title-accent {
     background: linear-gradient(135deg, var(--brand) 0%, hsl(35, 90%, 68%) 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   }
-  .il-sub { font-size: 1.02rem; color: var(--muted); max-width: 560px; margin: 0 0 1.5rem; line-height: 1.65; }
+  .il-sub { font-size: 1.02rem; color: var(--muted); max-width: 560px; margin: 0 auto 1.5rem; line-height: 1.65; }
   .il-sub strong { color: var(--text); }
-  .il-stats { display: flex; gap: 2rem; flex-wrap: wrap; }
+  .il-stats { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
   .il-stat { display: flex; flex-direction: column; }
   .il-stat-num { font-size: 1.5rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
   .il-stat-lab { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .il-toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.75rem; }
+  .il-toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; margin-top: 1.75rem; }
   .il-btn {
     display: inline-flex; align-items: center; justify-content: center;
     font-size: 0.9rem; font-weight: 700; text-decoration: none;
@@ -754,20 +673,8 @@ const structuredData = {
   .il-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
   .il-btn.ghost { background: transparent; color: var(--brand); border: 1px solid rgba(212,167,55,0.45); box-shadow: none; }
   .il-btn.ghost:hover { background: var(--brand-soft); }
-  .il-feed { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; min-width: 0; box-shadow: 0 24px 60px -20px rgba(0,0,0,0.5); }
-  .il-feed-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(212,167,55,0.06); border-bottom: 1px solid var(--border); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
-  .il-feed-head a { margin-left: auto; font-size: 0.8rem; font-weight: 700; color: var(--brand); text-decoration: none; text-transform: none; letter-spacing: 0; }
-  .il-feed-head a:hover { text-decoration: underline; }
-  .il-feed-body { padding: 4px 0; }
-  .il-feed-line { display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 0.85rem; color: var(--text); text-decoration: none; }
-  .il-feed-line:hover { background: var(--brand-soft); }
-  .il-feed-time { color: var(--muted); font-size: 0.75rem; flex-shrink: 0; min-width: 52px; font-variant-numeric: tabular-nums; }
-  .il-feed-ok { color: hsl(120, 60%, 55%); font-weight: 800; flex-shrink: 0; }
-  .il-feed-cat { color: var(--brand); font-size: 0.75rem; font-weight: 700; flex-shrink: 0; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .il-feed-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-  .il-feed-save { color: var(--brand); font-weight: 800; flex-shrink: 0; }
-  .il-feed-foot { padding: 10px 16px; border-top: 1px solid var(--border); background: rgba(212,167,55,0.06); font-size: 0.8rem; color: var(--muted); }
-  .il-feed-foot b { color: var(--brand); }
+
+  .il-dir-title { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .3rem; }
   .il-sec-title { font-size: 1.25rem; font-weight: 800; color: var(--text); margin: 0 0 0.3rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; letter-spacing: -0.01em; }
   .il-tag { font-size: 0.65rem; font-weight: 700; color: var(--muted); border: 1px solid var(--border); padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em; margin-left: auto; white-space: nowrap; }
   .il-sec-desc { font-size: 0.88rem; color: var(--muted); margin: 0; }
@@ -791,7 +698,7 @@ const structuredData = {
   .il-name-meta { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .il-num { text-align: right; font-size: 0.9rem; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .il-rating { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.85rem; font-weight: 700; color: var(--brand); }
-  @media (max-width: 900px) { .il-grid { grid-template-columns: 1fr; gap: 1.75rem; } }
+  @media (max-width: 900px) { .il-grid { gap: 1.75rem; } }
 
   /* ── FILTERS ── */
   .filter-label {
@@ -1007,11 +914,20 @@ const structuredData = {
     transform: translateY(-1px);
   }
 
-  /* FAQ */
-  .faq-item:hover {
-    border-color: var(--brand) !important;
-    transition: border-color 0.2s ease;
-  }
+  /* ── SECTION HEAD / ABOUT / FAQ (pola sama dengan /deals) ── */
+  .il-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .il-sec-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7DD3FC; margin-bottom: .35rem; }
+  .il-section-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .3rem; }
+  .il-section-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+  .il-section-head > a { color: var(--brand); font-weight: 700; font-size: .85rem; text-decoration: none; white-space: nowrap; }
+  .il-section-head > a:hover { text-decoration: underline; }
+  .il-faq-grid, .il-about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+  .il-faq-card, .il-about-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1.3rem; text-align: left; }
+  .il-faq-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
+  .il-faq-num { color: #7DD3FC; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .il-about-num { display: block; color: #A7F3D0; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; margin-bottom: .4rem; }
+  .il-faq-card h3, .il-about-card h3 { margin: 0 0 .4rem; font-size: .95rem; color: var(--text); line-height: 1.4; }
+  .il-faq-card p, .il-about-card p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.7; }
 
   /* Responsive */
   @media (max-width: 768px) {

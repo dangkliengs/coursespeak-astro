@@ -26,6 +26,30 @@ export async function POST({ request }) {
 
     const newDeal = await request.json();
 
+    // Restore (undo delete dari admin): kembalikan deal persis seperti semula,
+    // termasuk field yang biasanya dibuang & timestamp aslinya.
+    const isRestore = new URL(request.url).searchParams.get("restore") === "1";
+    if (isRestore) {
+      if (!newDeal.id || !newDeal.title || !newDeal.url || !newDeal.category || typeof newDeal.price !== 'number') {
+        return new Response(JSON.stringify({ error: 'Title, URL, category, and price are required' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (deals.some((d) => d.id === newDeal.id)) {
+        return new Response(JSON.stringify({ error: 'Deal ID already exists' }), {
+          status: 409,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      deals.push(newDeal);
+      await writeDeals(deals);
+      return new Response(JSON.stringify(newDeal), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     // Field yang tidak perlu diinput manual — jangan simpan dari form
     delete newDeal.discount;
     delete newDeal.skills;
@@ -153,6 +177,7 @@ export async function DELETE({ request }) {
     const deals = await readDeals();
 
     const initialLength = deals.length;
+    const deletedDeal = deals.find(deal => deal.id === dealId) ?? null;
     const filteredDeals = deals.filter(deal => deal.id !== dealId);
 
     if (filteredDeals.length === initialLength) {
@@ -167,7 +192,8 @@ export async function DELETE({ request }) {
     return new Response(JSON.stringify({
       success: true,
       message: 'Deal deleted successfully',
-      deletedId: dealId
+      deletedId: dealId,
+      deleted: deletedDeal
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },

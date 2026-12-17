@@ -99,24 +99,8 @@ const topicCatalog = topicNames
   .filter((t) => t.slug)
   .sort((a, b) => b.count - a.count);
 
-// Curated like a human editor would: one topic per category, at most one
-// AI-flavoured topic, so it does not read like an AI tag cloud.
-const isAiTopic = (name: string) =>
-  /\b(ai|artificial intelligence|chatgpt|claude|gpt|llm|generative|machine learning|copilot|agent|agents|agentic|prompt)\b/i.test(name);
-const topTopics = (() => {
-  const picked: typeof topicCatalog = [];
-  const usedCategories = new Set<string>();
-  let aiUsed = false;
-  for (const topic of topicCatalog) {
-    if (picked.length >= 12) break;
-    if (usedCategories.has(topic.category)) continue;
-    if (isAiTopic(topic.name) && aiUsed) continue;
-    if (isAiTopic(topic.name)) aiUsed = true;
-    usedCategories.add(topic.category);
-    picked.push(topic);
-  }
-  return picked;
-})();
+// Popular = most courses, same ordering as /topics (topicCatalog is already sorted by count desc).
+const topTopics = topicCatalog.slice(0, 12);
 // Spread the picks across instructors (same idea as CoursesWyn) so one
 // instructor releasing a batch of coupons does not dominate the row.
 function spreadByInstructor(deals: typeof allDeals, limit: number) {
@@ -1131,7 +1115,7 @@ const jsonLd = {
         <div class="hp-topic-head">
           <div>
             <h3>Popular topics</h3>
-            <p>A cross-section of what learners browse, not a tag cloud.</p>
+            <p>The topics with the most verified coupons right now.</p>
           </div>
           <a href="/topics">All topics →</a>
         </div>

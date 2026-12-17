@@ -12,10 +12,10 @@ allDeals.forEach((d) => {
 });
 
 const stats = [
-  { num: allDeals.length.toLocaleString(), lbl: "Total Deals" },
-  { num: String(categories.size), lbl: "Categories" },
-  { num: String(providers.size), lbl: "Providers" },
-  { num: instructorNames.size.toLocaleString(), lbl: "Instructors" },
+  { num: allDeals.length.toLocaleString(), lbl: "Total Deals", href: "/admin/deals" },
+  { num: String(categories.size), lbl: "Categories", href: "/admin/deals" },
+  { num: String(providers.size), lbl: "Providers", href: "/admin/deals" },
+  { num: instructorNames.size.toLocaleString(), lbl: "Instructors", href: "/admin/instructors" },
 ];
 ---
 
@@ -26,12 +26,12 @@ const stats = [
 
   <div class="adm-stats">
     {stats.map((s) => (
-      <div class="adm-stat">
+      <a class="adm-stat adm-stat-link" href={s.href} title={`Buka ${s.lbl}`}>
         <div class="adm-stat-ic">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
         </div>
         <div class="adm-stat-body"><div class="adm-stat-num">{s.num}</div><div class="adm-stat-lbl">{s.lbl}</div></div>
-      </div>
+      </a>
     ))}
   </div>
 

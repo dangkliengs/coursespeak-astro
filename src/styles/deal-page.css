@@ -60,6 +60,7 @@
 .clx-coderow code { font-size: 0.95rem; font-weight: 800; letter-spacing: 1.5px; color: #A7F3D0; font-family: Consolas, Monaco, monospace; padding: 8px 14px; overflow-wrap: anywhere; }
 .clx-coderow button { background: #7DD3FC; color: #080b12; border: none; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; align-self: stretch; }
 .clx-coderow button:hover { filter: brightness(1.1); }
+.clx-code-label { display: flex; align-items: center; flex-shrink: 0; padding: 8px 12px 8px 14px; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #7DD3FC; background: rgba(125,211,252,.08); border-right: 1px solid rgba(167,243,208,.35); white-space: nowrap; }
 .clx-media .clx-timer-media { margin: 14px 0 0 0; width: 100%; }
 .clx-media .clx-coderow-media { display: flex; margin: 10px 0 0 0; width: 100%; }
 .clx-media .clx-coderow-media code { flex: 1; text-align: center; }
