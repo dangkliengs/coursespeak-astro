@@ -29,7 +29,8 @@ const rows = allDeals.map((d) => {
   };
 });
 
-const activeCount = rows.filter((r) => r.statusKey === "active").length;
+// Active = belum expired (termasuk yang expiring/stale) — sama seperti makna awamnya.
+const activeCount = rows.filter((r) => !r.expired).length;
 const expiredCount = rows.filter((r) => r.statusKey === "expired").length;
 const expiringCount = rows.filter((r) => r.statusKey === "expiring").length;
 const staleCount = rows.filter((r) => r.statusKey === "stale").length;
@@ -285,7 +286,7 @@ const staleCount = rows.filter((r) => r.statusKey === "stale").length;
       const rowCat = row.dataset.category || "";
       const matchQ = !q || text.includes(q);
       const matchCat = !cat || rowCat.startsWith(cat);
-      const matchStatus = !status || row.dataset.status === status;
+      const matchStatus = !status || (status === "active" ? row.dataset.status !== "expired" : row.dataset.status === status);
       return matchQ && matchCat && matchStatus;
     });
     const totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
