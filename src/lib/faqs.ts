@@ -1,3 +1,5 @@
+import { joinSentenceList, stripTrailingPunctuation } from "./dealStats";
+
 export interface FAQ {
   q: string;
   a: string;
@@ -81,7 +83,7 @@ export function buildFAQs(deal: FAQSource): FAQ[] {
   if (deal.learn && deal.learn.length > 0) {
     generated.push({
       q: `What will I learn in ${title}?`,
-      a: `The course is built around these outcomes: ${deal.learn.slice(0, 5).join('; ')}. The full section-by-section breakdown is on the ${provider} course page, linked from the REDEEM COUPON button on this page.`
+      a: `The course is built around these outcomes: ${joinSentenceList(deal.learn.slice(0, 5))}. The full section-by-section breakdown is on the ${provider} course page, linked from the REDEEM COUPON button on this page.`
     });
   }
 
@@ -91,8 +93,8 @@ export function buildFAQs(deal: FAQSource): FAQ[] {
     generated.push({
       q: `Do I need prior experience to take ${title}?`,
       a: beginnerProof
-        ? `The course is set up so you can start without much of a barrier — the instructor lists: “${beginnerProof}”.${otherReqs.length ? ` Beyond that you will want: ${otherReqs.slice(0, 2).join('; ')}.` : ""}`
-        : `Yes, some grounding helps. The instructor lists these prerequisites: ${deal.requirements.slice(0, 3).join('; ')}. Review them before enrolling so the ${keyword || provider} material does not move too fast.`
+        ? `The course is set up so you can start without much of a barrier — the instructor lists: “${stripTrailingPunctuation(beginnerProof)}”.${otherReqs.length ? ` Beyond that you will want: ${joinSentenceList(otherReqs.slice(0, 2))}.` : ""}`
+        : `Yes, some grounding helps. The instructor lists these prerequisites: ${joinSentenceList(deal.requirements.slice(0, 3))}. Review them before enrolling so the ${keyword || provider} material does not move too fast.`
     });
   }
 
@@ -104,7 +106,7 @@ export function buildFAQs(deal: FAQSource): FAQ[] {
   if (deal.rating) {
     generated.push({
       q: `What is the rating of ${title} on ${provider}?`,
-      a: `It holds ${deal.rating.toFixed(1)} out of 5${deal.students ? ` from ${deal.students.toLocaleString()} student reviews` : ""} on ${provider}. That score, combined with the coupon price on this page, is the quickest signal of whether the ${keyword || "course"} content holds up in practice.`
+      a: `It holds ${deal.rating.toFixed(1)} out of 5 on ${provider}${deal.students ? `, with ${deal.students.toLocaleString()} student${deal.students === 1 ? "" : "s"} enrolled` : ""}. That score, combined with the coupon price on this page, is the quickest signal of whether the ${keyword || "course"} content holds up in practice.`
     });
   }
 

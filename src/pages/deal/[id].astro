@@ -194,7 +194,6 @@ function extractSkills(deal: Deal): string {
                     "aggregateRating": deal.rating ? {
                         "@type": "AggregateRating",
                         "ratingValue": deal.rating.toString(),
-                        "reviewCount": Math.max(1, Math.round(deal.students ?? 0)),
                         "bestRating": "5",
                         "worstRating": "1"
                     } : undefined,
@@ -293,6 +292,7 @@ function extractSkills(deal: Deal): string {
       relatedDeals={relatedDeals}
       instructorImages={instructorImages}
       couponCode={(deal.coupon || "").trim()}
+      pageUrl={dealUrl}
     />
 
 </Layout>

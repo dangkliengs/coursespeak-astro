@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Deal } from "@/types/deal";
 import { slugifyCategory, slugifyTopic } from "@/lib/utils";
 import { parseInstructors, createInstructorSlug } from "@/lib/instructors";
-import { formatDuration, formatMoney, isDealExpired } from "@/lib/dealStats";
+import { formatDuration, formatMoney, formatStudents, isDealExpired, joinSentenceList, stripTrailingPunctuation } from "@/lib/dealStats";
 import { buildFAQs } from "@/lib/faqs";
 import { buildCouponDetails, buildKeyTakeaways, buildHowToSteps, hasCertificate } from "@/lib/couponSections";
 import { renderMarkdownToHtml } from "@/lib/markdown";
@@ -17,6 +17,8 @@ interface Props {
   couponMask?: string;
   /** Kode coupon asli — hanya dipakai tombol Copy, tidak ditampilkan utuh di halaman. */
   couponCode?: string;
+  /** Canonical URL halaman ini — dipakai link share X/Facebook agar ikut membawa URL halaman. */
+  pageUrl?: string;
 }
 
 function timeAgo(iso?: string): string {
@@ -64,7 +66,7 @@ function MedalIcon() {
 
 function CrownIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="#A9C7FF" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="#D4AF37" aria-hidden="true">
       <path d="M3 7l4 4 5-6 5 6 4-4-1.5 11h-15L3 7zm0 13h18v2H3v-2z" />
     </svg>
   );
@@ -73,7 +75,7 @@ function CrownIcon() {
 function VerifiedIcon() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M12 1l2.4 2.1 3.1-.5 1.1 3 3 1.1-.5 3.1L23 12l-2.1 2.4.5 3.1-3 1.1-1.1 3-3.1-.5L12 23l-2.4-2.1-3.1.5-1.1-3-3-1.1.5-3.1L1 12l2.1-2.4-.5-3.1 3-1.1 1.1-3 3.1.5z" fill="#A9C7FF" />
+      <path d="M12 1l2.4 2.1 3.1-.5 1.1 3 3 1.1-.5 3.1L23 12l-2.1 2.4.5 3.1-3 1.1-1.1 3-3.1-.5L12 23l-2.4-2.1-3.1.5-1.1-3-3-1.1.5-3.1L1 12l2.1-2.4-.5-3.1 3-1.1 1.1-3 3.1.5z" fill="#D4AF37" />
       <path d="M10.6 15.6l-3.2-3.2 1.4-1.4 1.8 1.8 5-5 1.4 1.4z" fill="#ffffff" />
     </svg>
   );
@@ -102,9 +104,7 @@ function CheckList({ items }: { items: string[] }) {
     <ul className="clx-checklist">
       {items.map((item, idx) => (
         <li key={idx}>
-          <span className="clx-check-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-          </span>
+          <span className="clx-check-icon" aria-hidden="true">✓</span>
           <span>{item}</span>
         </li>
       ))}
@@ -112,7 +112,84 @@ function CheckList({ items }: { items: string[] }) {
   );
 }
 
-export default function DealPage({ deal, relatedDeals = [], instructorImages = {}, couponMask, couponCode = "" }: Props) {
+/**
+ * "Best for" labels for the comparison table (row 0 is the current deal).
+ * Each alternative gets the candidate reason that actually distinguishes it —
+ * a unique superlative among the shown alternatives when one applies, otherwise
+ * its strongest advantage over this deal with the metric spelled out. Labels
+ * are picked first-unused, so the column never repeats the same text three
+ * times when every alternative beats this deal on the same metric.
+ */
+function comparisonBestForLabels(current: Deal, rows: Deal[]): string[] {
+  const alternatives = rows.slice(1);
+  const priceOf = (d: Deal) => (typeof d.price === "number" ? d.price : 0);
+
+  const uniqueExtremumId = (get: (d: Deal) => number | null, isMax: boolean): string | null => {
+    let bestId: string | null = null;
+    let bestVal: number | null = null;
+    let tied = false;
+    for (const d of alternatives) {
+      const v = get(d);
+      if (v == null || !isFinite(v)) continue;
+      if (bestVal == null || (isMax ? v > bestVal : v < bestVal)) {
+        bestVal = v;
+        bestId = d.id;
+        tied = false;
+      } else if (v === bestVal) {
+        tied = true;
+      }
+    }
+    return tied ? null : bestId;
+  };
+
+  const highestRatedId = uniqueExtremumId((d) => (typeof d.rating === "number" ? d.rating : null), true);
+  const mostEnrolledId = uniqueExtremumId((d) => (typeof d.students === "number" ? d.students : null), true);
+  const cheapestId = uniqueExtremumId(priceOf, false);
+
+  const used = new Set<string>();
+  return rows.map((c, i) => {
+    if (i === 0) {
+      const label = "This deal — verified on this page";
+      used.add(label);
+      return label;
+    }
+    const cp = priceOf(c);
+    const candidates: string[] = [];
+    const push = (s?: string | null) => {
+      if (s && !candidates.includes(s)) candidates.push(s);
+    };
+    if (c.id === highestRatedId && typeof c.rating === "number") push("Highest-rated alternative");
+    if (c.id === mostEnrolledId && typeof c.students === "number") push("Most enrolled alternative");
+    if (c.id === cheapestId) push("Cheapest alternative with coupon");
+    if (typeof c.rating === "number" && typeof current.rating === "number" && c.rating > current.rating) {
+      push(`Higher rated (${c.rating.toFixed(1)} / 5)`);
+    }
+    if (cp < priceOf(current)) push(cp === 0 ? "Free with coupon" : `Cheaper with coupon (${formatMoney(cp)})`);
+    if (typeof c.students === "number" && typeof current.students === "number" && c.students > current.students) {
+      push(`More enrolled students (${formatStudents(c.students)})`);
+    }
+    if (typeof c.rating === "number") push(`Rated ${c.rating.toFixed(1)} / 5`);
+    if (c.duration) push(`${c.duration} alternative`);
+    push(`${c.subcategory || c.category || "Same-topic"} alternative`);
+    push("Closest same-topic alternative");
+
+    let label = candidates.find((s) => !used.has(s));
+    if (!label) {
+      const tiebreak = c.duration
+        ? c.duration
+        : typeof c.students === "number"
+          ? `${formatStudents(c.students)} students`
+          : formatMoney(cp);
+      label = `${candidates[candidates.length - 1]} · ${tiebreak}`;
+      if (used.has(label)) label = `${label} · ${formatMoney(cp)}`;
+      if (used.has(label)) label = `${label} (${c.subcategory || c.category || "alternative"})`;
+    }
+    used.add(label);
+    return label;
+  });
+}
+
+export default function DealPage({ deal, relatedDeals = [], instructorImages = {}, couponMask, couponCode = "", pageUrl }: Props) {
   const instructorsList = useMemo(() => parseInstructors(deal.instructor), [deal.instructor]);
 
   const bodyContent = deal.content || deal.description || "";
@@ -135,6 +212,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
   const [qnOpen, setQnOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [currentUrl, setCurrentUrl] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("Coupon expired");
   const [reportDetail, setReportDetail] = useState("");
@@ -146,6 +224,11 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
   useEffect(() => {
     if (markdownRef.current && htmlContent) markdownRef.current.innerHTML = htmlContent;
   }, [htmlContent]);
+
+  // Share targets use the URL the visitor is actually on (see resolvedShareUrl below).
+  useEffect(() => {
+    setCurrentUrl(window.location.href.split("#")[0]);
+  }, []);
 
   useEffect(() => {
     if (!deal.expiresAt) return;
@@ -196,6 +279,12 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
 
   const learnPoints = (deal.learn || []).map((s) => s.replace(/\r/g, "").trim()).filter(Boolean);
   const reqPoints = (deal.requirements || []).map((s) => s.replace(/\r/g, "").trim()).filter(Boolean);
+  // Source items usually end with "." (sometimes ".;" / ".."): normalize to exactly one
+  // terminal period for checklist display so punctuation never doubles.
+  const asSentences = (items: string[]) =>
+    items.map((s) => stripTrailingPunctuation(s)).filter(Boolean).map((s) => `${s}.`);
+  const learnListItems = asSentences(learnPoints);
+  const reqListItems = asSentences(reqPoints);
   const levelLabel = (deal.level || "").trim() || "All levels";
 
   // ── "Is this coupon worth it?" verdict (coursespeak-style, fully dynamic) ──
@@ -235,7 +324,6 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
   const audiencePhrase = /^all\s*levels?$/i.test(levelLabel)
     ? "suitable for learners at every level"
     : `suitable for ${levelLabel.toLowerCase()} learners`;
-  const courseArticle = /^[aeiou]/i.test(worthCat) ? "an" : "a";
   const instructorHref = instructorsList.length ? `/instructor/${createInstructorSlug(instructorsList[0])}` : null;
 
   // Inline CTA: keyword-rich anchor ("{title} coupon code") + price/scarcity line.
@@ -301,6 +389,15 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
   const updatedLong = fmtDate(deal.updatedAt);
   const reportHref = `/contact?issue=${encodeURIComponent(reportReason)}&coupon=${encodeURIComponent(deal.id)}&detail=${encodeURIComponent(reportDetail)}`;
 
+  const comparisonRows = [deal, ...related.slice(0, 3)];
+  const comparisonLabels = comparisonBestForLabels(deal, comparisonRows);
+  // Share targets must carry the page URL. Prefer the URL the visitor is actually on:
+  // the hardcoded canonical can 404 for deals that exist locally but are not deployed
+  // yet (Facebook's scraper then shows an error dialog). Canonical is the SSR/no-JS fallback.
+  const shareUrl = pageUrl || `https://coursespeak.com/deal/${deal.id}/`;
+  const resolvedShareUrl = currentUrl || shareUrl;
+  const shareText = `${deal.title} — ${deal.provider || "Udemy"} coupon`;
+
   return (
     <div className="clx">
       <div className="clx-wrap">
@@ -347,7 +444,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
               </div>
             )}
             <div className="clx-coderow clx-coderow-media" aria-label="Coupon code">
-              <span className="clx-code-label">Coupon Code</span>
+              <span className="clx-code-label">Code</span>
               <code>{displayCode}</code>
               <button onClick={copyCoupon} type="button" aria-label="Copy full coupon code to clipboard">{copied ? "✓ Copied" : "Copy"}</button>
             </div>
@@ -387,9 +484,9 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                 <Stars value={deal.rating} />
                 <span className="clx-ratingbadge">
                   <span className="clx-rating-number">{deal.rating.toFixed(1)}</span>
-                  <span className="clx-rating-label">rating based on</span>
+                  <span className="clx-rating-label">rating</span>
                   {typeof deal.students === "number" && (
-                    <span className="clx-rating-reviews">({deal.students.toLocaleString()} reviews)</span>
+                    <span className="clx-rating-reviews">({deal.students.toLocaleString()} student{deal.students === 1 ? "" : "s"} enrolled)</span>
                   )}
                   <span className="clx-info-tip" tabIndex={0} aria-label="More information">
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 20a8 8 0 1 0 0-16a8 8 0 0 0 0 16m0 2C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10s-4.477 10-10 10m-1-11v6h2v-6zm0-4h2v2h-2z" /></svg>
@@ -466,18 +563,34 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
             {/* ── Jump links ── */}
             {tocLinks.length > 2 && (
               <nav className="clx-toc" aria-label="On this page">
-                <span className="clx-toc-label">On this page</span>
-                <ul>
-                  {tocLinks.map((t) => (
-                    <li key={t.id}><a href={`#${t.id}`}>{t.label}</a></li>
+                <div className="clx-toc-head">
+                  <span className="clx-toc-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
+                  </span>
+                  <span className="clx-toc-headtext">
+                    <span className="clx-toc-title">On this page</span>
+                    <span className="clx-toc-sub">· {tocLinks.length} sections</span>
+                  </span>
+                </div>
+                <p className="clx-toc-desc">
+                  Jump directly to any section of this {deal.title} coupon guide — verified {deal.provider || "Udemy"} price and validity, key takeaways, what you&apos;ll learn, requirements, how to redeem step by step, ratings, instructor profile and FAQs.
+                </p>
+                <ol className="clx-toc-list">
+                  {tocLinks.map((t, i) => (
+                    <li key={t.id}>
+                      <a href={`#${t.id}`}>
+                        <span className="clx-toc-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="clx-toc-linklabel">{t.label}</span>
+                      </a>
+                    </li>
                   ))}
-                </ul>
+                </ol>
               </nav>
             )}
 
             {/* ── Coupon Overview: keyword-rich summary + details table ── */}
             <section aria-labelledby="coupon-overview-heading">
-              <h2 id="coupon-overview-heading">Coupon Overview</h2>
+              <h2 id="coupon-overview-heading" className="clx-sec-title">Coupon Overview</h2>
               <p className="clx-sec-intro">
                 The short version of this deal — what the coupon covers, what it costs, and when our team last checked it.
               </p>
@@ -485,10 +598,10 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                 <p>
                   This page tracks a verified <strong>{deal.provider || "Udemy"}</strong> coupon for <strong>{deal.title}</strong>
                   {instructorsList.length > 0 ? (
-                    <> — {courseArticle} {worthCat} course from{" "}
+                    <> — a course from{" "}
                       {instructorHref ? <a href={instructorHref}>{instructorsList.join(", ")}</a> : instructorsList.join(", ")}{", "}{audiencePhrase}.</>
                   ) : (
-                    <> — {courseArticle} {worthCat} course{", "}{audiencePhrase}.</>
+                    <> — a course{", "}{audiencePhrase}.</>
                   )} Enrolling through this page takes the price from <strong>{originalText}</strong> down to <strong>{priceText}</strong>
                   {discountPct > 0 ? <> — that&apos;s {discountPct}% off, or {formatMoney(savings)} saved</> : null}.
                 </p>
@@ -514,8 +627,8 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                   </p>
                 ) : null}
                 <p>
-                  Best suited to {beginnerFriendly ? "beginners and career switchers" : `learners with some footing in ${worthCat}`}
-                  {reqHighlights.length > 0 ? ` — prerequisites as listed by the instructor: ${reqHighlights.join("; ")}` : " — no prerequisites are listed"}. Browse more coupons while you are here:{" "}
+                  Best suited to {beginnerFriendly ? "beginners and career switchers" : "learners with some footing in the subject"}
+                  {reqHighlights.length > 0 ? ` — prerequisites as listed by the instructor: ${joinSentenceList(reqHighlights)}` : " — no prerequisites are listed"}. Browse more coupons while you are here:{" "}
                   {deal.category ? <a href={`/categories/${slugifyCategory(deal.category)}`}>{deal.category} coupons</a> : null}
                   {topicName && topicName !== deal.category ? <> · <a href={`/topics/${slugifyTopic(topicName)}`}>{topicName} courses</a></> : null}
                   {" · "}<a href="/blog">today&apos;s free Udemy coupons</a>.
@@ -534,7 +647,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
             {/* ── Key Takeaways ── */}
             {keyTakeaways.length > 0 && (
               <section aria-labelledby="key-takeaways-heading">
-                <h2 id="key-takeaways-heading">Key Takeaways</h2>
+                <h2 id="key-takeaways-heading" className="clx-sec-title">Key Takeaways</h2>
                 <p className="clx-tk-intro">Everything that matters about this coupon in one scan — price, validity, and what you walk away with.</p>
                 <div className="clx-takeaways">
                   <ul>
@@ -551,7 +664,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
 
             {/* ── Is this coupon worth it? Full verdict: meta + analysis + curriculum + prereqs + urgency + pros/cons ── */}
             <section aria-labelledby="worth-it-heading">
-              <h2 id="worth-it-heading">Is the {deal.title} Coupon Worth It?</h2>
+              <h2 id="worth-it-heading" className="clx-sec-title">Is the {deal.title} Coupon Worth It?</h2>
               <div className="clx-worth-box">
                 <div className="clx-worth-meta">
                   <span>Expert review by <strong>Josh Smith</strong>, Lead Course Reviewer at CourseSpeak</span>
@@ -560,7 +673,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                 <div className="clx-worth-body">
                   <p>
                     Our verdict: <strong>worth it</strong> — as long as the <strong>{worthCat} skills</strong> on the syllabus match what you actually want to learn. The <strong>regular price</strong> for <em>{deal.title}</em> on {deal.provider || "Udemy"} is <strong>{formatMoney(originalPrice)}</strong>. With the <u>coupon code on this page</u>, that falls to {price === 0 ? (<><strong>free</strong> — $0.00 out of pocket</>) : (<><strong>{formatMoney(price)}</strong> — a saving of <strong>{formatMoney(savings)}</strong>, or <strong>{discountPct}% off</strong> the standard rate</>)}
-                    {price > 0 && durHours > 0 && <> Spread across <strong>{durStr} of on-demand video</strong>, that works out to roughly <strong>{formatMoney(perHour)} per hour</strong> of content — cheaper than a single chapter of most printed {worthCat} textbooks.</>}
+                    {price > 0 && durHours > 0 && <> Spread across <strong>{durStr} of on-demand video</strong>, that works out to roughly <strong>{formatMoney(perHour)} per hour</strong> of content — cheaper than a single chapter of most printed textbooks.</>}
                   </p>
                   {learnHighlights.length > 0 && (
                     <p>
@@ -571,19 +684,19 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                         return i === arr.length - 1 ? `and ${text}` : text;
                       }).join(", ")}
                       {" — skills meant to be used, not just watched."}
-                      {typeof deal.students === "number" ? ` It has already been taken by ${deal.students.toLocaleString()} students${typeof deal.rating === "number" ? ` and holds a ${deal.rating.toFixed(1)}-star average from verified reviews` : ""}, which suggests the content holds up once learners actually apply it.` : ""}
+                      {typeof deal.students === "number" ? ` It has already been taken by ${deal.students.toLocaleString()} students${typeof deal.rating === "number" ? ` and holds a ${deal.rating.toFixed(1)}-star average on ${deal.provider || "Udemy"}` : ""}, which suggests the content holds up once learners actually apply it.` : ""}
                     </p>
                   )}
                   {(reqHighlights.length > 0 || deal.duration || deal.language) && (
                     <p>
                       {reqHighlights.length > 0 ? (
                         beginnerFriendly ? (
-                          <>Getting started is easy: {reqHighlights.join("; ")}. That keeps it realistic even when {worthCat} is new to you.</>
+                          <>Getting started is easy: {joinSentenceList(reqHighlights)}. That keeps it realistic even when the subject is new to you.</>
                         ) : (
-                          <>Check the prerequisites before you commit: {reqHighlights.join("; ")}. Best suited to learners who already have footing in {worthCat}.</>
+                          <>Check the prerequisites before you commit: {joinSentenceList(reqHighlights)}. Best suited to learners who already have footing in the subject.</>
                         )
                       ) : (
-                        <>No prerequisites are listed, so it stays approachable even when {worthCat} is new to you.</>
+                        <>No prerequisites are listed, so it stays approachable even when the subject is new to you.</>
                       )}
                       {deal.duration && <> Plan for roughly {typeof deal.duration === "string" ? deal.duration : deal.duration} of on-demand video at your own pace.</>}
                       {deal.language && <> Lessons are delivered in {deal.language}.</>}
@@ -618,46 +731,52 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
             </section>
             {learnPoints.length > 0 && (
               <>
-                <h2 id="learn-heading">What You&apos;ll Learn</h2>
-                <p className="clx-sec-intro">Practical skills and outcomes you&apos;ll gain from {deal.title} — taken from the official {deal.provider || "Udemy"} syllabus{deal.category ? ` for ${deal.category} learners` : ""}.</p>
-                <CheckList items={learnPoints.map((point) => (point.endsWith(".") ? point : point + "."))} />
+                <h2 id="learn-heading" className="clx-sec-title">What You&apos;ll Learn</h2>
+                <p className="clx-sec-intro">Practical skills and outcomes you&apos;ll gain from {deal.title} — taken from the official {deal.provider || "Udemy"} syllabus.</p>
+                <div className="clx-cardlist"><CheckList items={learnListItems} /></div>
               </>
             )}
 
             {reqPoints.length > 0 && (
               <>
-                <h2 id="requirements-heading">Requirements</h2>
+                <h2 id="requirements-heading" className="clx-sec-title">Requirements</h2>
                 <p className="clx-sec-intro">What you need before enrolling in {deal.title} — prerequisites as listed by the instructor on {deal.provider || "Udemy"}.</p>
-                <CheckList items={reqPoints} />
+                <div className="clx-cardlist"><CheckList items={reqListItems} /></div>
               </>
             )}
 
-            <h2 id="about-heading">About This Course</h2>
+            <h2 id="about-heading" className="clx-sec-title">About This Course</h2>
             <p className="clx-sec-intro">The full official description of {deal.title} — curriculum, teaching approach, and everything included with this {deal.provider || "Udemy"} coupon.</p>
             <div className="clx-prose" ref={markdownRef} />
 
             {/* ── Course Rating & Reviews (real Udemy data only) ── */}
             {hasRating && (
-              <section aria-labelledby="ratings-heading" style={{ borderTop: "1px solid var(--border)", paddingTop: "2rem", marginBottom: "2rem" }}>
-                <h2 id="ratings-heading" style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.75rem", display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                  <span style={{ width: "6px", height: "32px", background: "var(--brand)", borderRadius: "9999px" }} aria-hidden="true" />
-                  Course Rating &amp; Reviews
-                </h2>
+              <section aria-labelledby="ratings-heading" className="clx-rating-section">
+                <h2 id="ratings-heading" className="clx-sec-title">Course Rating &amp; Reviews</h2>
                 <p className="clx-sec-intro">Figures below come from the public Udemy listing for this course. They are not a CourseSpeak review score.</p>
-                <div className="clx-ratingrow" style={{ gap: "2rem", alignItems: "center" }}>
-                  <div style={{ textAlign: "center", minWidth: "110px" }}>
-                    <div style={{ fontSize: "3.2rem", fontWeight: 800, color: "var(--brand)", lineHeight: 1 }}>{deal.rating?.toFixed(1)}</div>
-                    <div style={{ color: "var(--brand)", fontSize: "1.1rem", margin: "4px 0" }} aria-hidden="true">
-                      {"★".repeat(Math.round(deal.rating || 0))}
-                    </div>
-                    <div style={{ color: "var(--muted)", fontSize: "0.8rem" }}>
-                      {typeof deal.students === "number" ? `${deal.students.toLocaleString()} students enrolled` : "Udemy rating"}
-                    </div>
+                <div className="clx-rating-card">
+                  <div className="clx-rating-score">
+                    <span className="clx-rating-score-num">{deal.rating?.toFixed(1)}</span>
+                    {typeof deal.rating === "number" && <Stars value={deal.rating} />}
+                    <span className="clx-rating-score-label">/ 5 · Udemy rating</span>
                   </div>
-                  <div style={{ flex: 1, minWidth: "220px", color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.7 }}>
-                    <p style={{ margin: "0 0 0.5rem" }}>Udemy publishes an aggregate rating for this course. Student count shows enrollment, not the number of people who left a rating, so we do not present it as a review count.</p>
-                    <p style={{ margin: 0 }}>Ratings and prices can change on Udemy. Confirm the current course page and checkout before enrolling.</p>
-                  </div>
+                  <dl className="clx-rating-stats">
+                    {typeof deal.students === "number" && (
+                      <div><dt>Students enrolled</dt><dd>{deal.students.toLocaleString()}</dd></div>
+                    )}
+                    {typeof deal.rating === "number" && (
+                      <div><dt>Rating</dt><dd>{deal.rating.toFixed(1)} / 5</dd></div>
+                    )}
+                    {deal.duration && (
+                      <div><dt>Course length</dt><dd>{deal.duration}</dd></div>
+                    )}
+                    {deal.language && (
+                      <div><dt>Language</dt><dd>{deal.language}</dd></div>
+                    )}
+                  </dl>
+                  <p className="clx-rating-note">
+                    Student count shows enrollment, not how many learners left a rating — we do not present it as a review count. Ratings and prices can change on Udemy, so confirm the current course page before enrolling.
+                  </p>
                 </div>
               </section>
             )}
@@ -684,10 +803,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
             {/* ── Instructor Profile ── */}
             {instructorsList.length > 0 && (
               <section aria-labelledby="instructor-heading" style={{ borderTop: "1px solid var(--border)", paddingTop: "2rem", marginBottom: "2rem" }}>
-                <h2 id="instructor-heading" style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text)", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                  <span style={{ width: "6px", height: "32px", background: "var(--brand)", borderRadius: "9999px" }} aria-hidden="true" />
-                  Instructor Profile{instructorsList.length > 1 ? "s" : ""}
-                </h2>
+                <h2 id="instructor-heading" className="clx-sec-title">Instructor Profile{instructorsList.length > 1 ? "s" : ""}</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                   {instructorsList.map((name) => {
                     const img = instructorImageFor(name);
@@ -700,7 +816,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                           </div>
                           <div style={{ flex: 1, minWidth: "180px" }}>
                             <div style={{ fontSize: "1.05rem", fontWeight: 800, color: "var(--text)" }}>{name}</div>
-                            <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{deal.provider || "Udemy"} instructor · {deal.category || "Online courses"}</div>
+                            <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{deal.provider || "Udemy"} instructor</div>
                           </div>
                           <a href={`/instructor/${createInstructorSlug(name)}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", padding: "0.4rem 0.9rem", background: "rgba(212,167,55,0.1)", border: "1px solid rgba(212,167,55,0.25)", borderRadius: "8px", fontSize: "0.8rem", color: "var(--brand)", textDecoration: "none", fontWeight: 700 }}>
                             Full profile ↗
@@ -722,7 +838,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
             {/* ── Course comparison: decision-stage content, before the redemption CTA ── */}
             {related.length > 0 && (
               <section aria-labelledby="comparison-heading" className="clx-compare">
-                <h2 id="comparison-heading">{compareTopic} Course Comparison</h2>
+                <h2 id="comparison-heading" className="clx-sec-title">{compareTopic} Course Comparison</h2>
                 <p>
                   Compare <strong>{deal.title}</strong> with similar {compareTopic.toLowerCase()} courses — current coupon price, rating, enrollment and
                   duration side by side.
@@ -743,19 +859,11 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                       </tr>
                     </thead>
                     <tbody>
-                      {[deal, ...related.slice(0, 3)].map((c, i) => {
+                      {comparisonRows.map((c, i) => {
                         const cp = typeof c.price === "number" ? c.price : 0;
                         const co = typeof c.originalPrice === "number" && c.originalPrice > cp ? c.originalPrice : cp;
                         const cd = co > cp && cp >= 0 ? Math.round(100 - (cp / co) * 100) : 0;
-                        const bestFor = i === 0
-                          ? "This deal — verified on this page"
-                          : typeof c.rating === "number" && typeof deal.rating === "number" && c.rating > deal.rating
-                            ? "Higher rated than this deal"
-                            : cp < (deal.price ?? 0)
-                              ? "Cheaper with coupon"
-                              : typeof c.students === "number" && typeof deal.students === "number" && c.students > deal.students
-                                ? "More enrolled students"
-                                : "Closest same-topic alternative";
+                        const bestFor = comparisonLabels[i] ?? "Closest same-topic alternative";
                         return (
                           <tr key={c.id} className={i === 0 ? "clx-compare-current" : undefined}>
                             <th scope="row">
@@ -784,7 +892,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
 
             {/* ── How to redeem — placed right before the action zone (kept in sync with HowTo schema) ── */}
             <section aria-labelledby="how-to-redeem-heading">
-              <h2 id="how-to-redeem-heading">How to Redeem This {deal.provider || "Udemy"} Coupon</h2>
+              <h2 id="how-to-redeem-heading" className="clx-sec-title">How to Redeem This {deal.provider || "Udemy"} Coupon</h2>
               <p className="clx-sec-intro">Four steps, roughly two minutes. The discount travels with our link, so there is no code to copy and paste.</p>
               <ol className="clx-steps">
                 {howToSteps.map((s, i) => (
@@ -817,14 +925,30 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
 
             <div className="clx-share">
               <span>Share:</span>
-              <a href={`https://x.com/intent/tweet?text=${encodeURIComponent(deal.title)}`} target="_blank" rel="noopener noreferrer" aria-label="Share on X">𝕏</a>
-              <a href={`https://www.facebook.com/sharer/sharer.php`} target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook">f</a>
+              <a href={`https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(resolvedShareUrl)}`} target="_blank" rel="noopener noreferrer" aria-label="Share on X">𝕏</a>
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(resolvedShareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Share on Facebook"
+                onClick={(e) => {
+                  // sharer.php is Meta's legacy endpoint: it errors whenever Facebook's
+                  // scraper cannot fetch the target (localhost, not-yet-deployed pages)
+                  // and is broken on iOS Safari. Where the native share sheet exists,
+                  // use it instead — no scrape, works in every context. Desktop/no-share
+                  // browsers fall through to the sharer.php href above.
+                  if (typeof navigator !== "undefined" && "share" in navigator) {
+                    e.preventDefault();
+                    navigator.share({ title: deal.title, text: shareText, url: resolvedShareUrl }).catch(() => {});
+                  }
+                }}
+              >f</a>
               <button onClick={copyLink}>{linkCopied ? "✓ Copied" : "Copy link"}</button>
             </div>
 
             {faqs.length > 0 && (
               <>
-                <h2 id="faq-heading">Frequently Asked Questions</h2>
+                <h2 id="faq-heading" className="clx-sec-title">Frequently Asked Questions</h2>
                 <p>Common queries about this coupon, pricing, and enrollment. Answers reflect our last check on {updatedLong}.</p>
                 <div className="clx-faqs">
                   {faqs.map((faq, idx) => (
@@ -855,44 +979,35 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                 </div>
               </>
             )}
-          </div>
-        </div>
-
             {/* ── About the Author ── */}
-            <section aria-labelledby="author-profile-heading" style={{ borderTop: "1px solid var(--border)", paddingTop: "2rem", marginBottom: "2rem" }}>
-              <h2 id="author-profile-heading" style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text)", marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <span style={{ width: "6px", height: "32px", background: "var(--brand)", borderRadius: "9999px" }} aria-hidden="true" />
-                About the Author
-              </h2>
-              <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap", alignItems: "flex-start" }}>
-                <div style={{ width: "72px", height: "72px", borderRadius: "50%", overflow: "hidden", flexShrink: 0, border: "2px solid var(--brand)", background: "var(--card)" }}>
-                  <img src="/images/author.jpg" alt="Josh Smith" width={72} height={72} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <section aria-labelledby="author-profile-heading" className="clx-author">
+              <h2 id="author-profile-heading" className="clx-sec-title">About the Author</h2>
+              <div className="clx-author-card">
+                <div className="clx-author-avatar">
+                  <img src="/images/author.jpg" alt="Josh Smith" width={72} height={72} loading="lazy" />
                 </div>
-                <div style={{ flex: 1, minWidth: "240px" }}>
-                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--text)" }}>Josh Smith</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--brand)", fontWeight: 700, margin: "2px 0 0.5rem" }}>Udemy Coupon Specialist</div>
-                  <p style={{ fontSize: "0.85rem", color: "var(--muted)", lineHeight: 1.65, margin: "0 0 0.75rem" }}>
+                <div className="clx-author-body">
+                  <div className="clx-author-name">Josh Smith</div>
+                  <div className="clx-author-role">Udemy Coupon Specialist</div>
+                  <p className="clx-author-bio">
                     8+ years finding and verifying Udemy deals. Every CourseSpeak listing carries a checked date, and we never invent ratings or student counts.
                   </p>
-                  <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-                    <a href="/author/josh-smith" style={{ padding: "0.4rem 0.9rem", borderRadius: "7px", background: "rgba(212,167,55,0.1)", border: "1px solid rgba(212,167,55,0.25)", color: "var(--brand)", textDecoration: "none", fontWeight: 700, fontSize: "0.8rem" }}>
-                      Full profile →
-                    </a>
-                    <a href="/how-we-verify-udemy-coupons" style={{ padding: "0.4rem 0.9rem", borderRadius: "7px", border: "1px solid var(--border)", color: "var(--text)", textDecoration: "none", fontWeight: 700, fontSize: "0.8rem" }}>
-                      How we verify
-                    </a>
-                    <a href="/blog" style={{ padding: "0.4rem 0.9rem", borderRadius: "7px", border: "1px solid var(--border)", color: "var(--text)", textDecoration: "none", fontWeight: 700, fontSize: "0.8rem" }}>
-                      Daily coupons →
-                    </a>
+                  <div className="clx-author-links">
+                    <a href="/author/josh-smith" className="clx-author-link clx-author-link-primary">Full profile →</a>
+                    <a href="/how-we-verify-udemy-coupons" className="clx-author-link">How we verify</a>
+                    <a href="/blog" className="clx-author-link">Daily coupons →</a>
                   </div>
                 </div>
               </div>
             </section>
 
+          </div>
+        </div>
+
         {/* ── Related ── */}
         {related.length > 0 && (
           <>
-            <h2 id="related-heading">You Might Also Like</h2>
+            <h2 id="related-heading" className="clx-sec-title">You Might Also Like</h2>
             <hr className="clx-divider" />
             <div
               className="clx-carousel"

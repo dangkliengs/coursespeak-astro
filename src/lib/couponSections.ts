@@ -60,8 +60,8 @@ export function buildHowToSteps(deal: Deal): HowToStep[] {
 
   return [
     {
-      name: "Click the Claim Coupon button",
-      text: `Press the "Claim Coupon" button on this page. It opens the ${provider} course page in a new tab with the coupon attached to the link.`,
+      name: "Click the Redeem Coupon button",
+      text: `Press the "Redeem Coupon" button on this page. It opens the ${provider} course page in a new tab with the coupon attached to the link.`,
     },
     {
       name: "Check the discounted price",

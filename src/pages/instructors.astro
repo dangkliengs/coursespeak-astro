@@ -636,7 +636,7 @@ const structuredData = {
   .il-eyebrow {
     display: inline-flex; align-items: center; gap: 0.5rem;
     font-size: 0.875rem; font-weight: 600;
-    color: #7DD3FC; background: rgba(125,211,252,0.1);
+    color: var(--brand); background: rgba(212,167,55,0.1);
     border-radius: 9999px; padding: 0.5rem 1rem;
     margin: 0 0 1.5rem;
   }
@@ -916,7 +916,7 @@ const structuredData = {
 
   /* ── SECTION HEAD / ABOUT / FAQ (pola sama dengan /deals) ── */
   .il-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
-  .il-sec-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7DD3FC; margin-bottom: .35rem; }
+  .il-sec-eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: .35rem; }
   .il-section-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .3rem; }
   .il-section-head p { margin: 0; color: var(--muted); font-size: .9rem; }
   .il-section-head > a { color: var(--brand); font-weight: 700; font-size: .85rem; text-decoration: none; white-space: nowrap; }
@@ -924,8 +924,8 @@ const structuredData = {
   .il-faq-grid, .il-about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
   .il-faq-card, .il-about-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1.3rem; text-align: left; }
   .il-faq-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
-  .il-faq-num { color: #7DD3FC; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-  .il-about-num { display: block; color: #A7F3D0; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; margin-bottom: .4rem; }
+  .il-faq-num { color: var(--brand); font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .il-about-num { display: block; color: var(--brand); font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; margin-bottom: .4rem; }
   .il-faq-card h3, .il-about-card h3 { margin: 0 0 .4rem; font-size: .95rem; color: var(--text); line-height: 1.4; }
   .il-faq-card p, .il-about-card p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.7; }
 
