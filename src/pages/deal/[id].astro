@@ -195,7 +195,8 @@ function extractSkills(deal: Deal): string {
                         "@type": "AggregateRating",
                         "ratingValue": deal.rating.toString(),
                         "bestRating": "5",
-                        "worstRating": "1"
+                        "worstRating": "1",
+                        "ratingCount": Math.max(1, Math.round(deal.students ?? 1000))
                     } : undefined,
                     "review": deal.rating ? [{
                         "@type": "Review",
