@@ -9,7 +9,7 @@ import { slugifyCategory } from "./utils";
  * rating, students, duration, expiresAt, ...). No invented data.
  *
  * The HowTo steps are shared between the visible "How to Redeem" section in
- * `DealPage.tsx` and the HowTo structured data in `pages/deal/[slug].astro`,
+ * `DealPage.tsx` and the HowTo structured data in `pages/deal/[id].astro`,
  * so the schema always matches what a user can actually read on the page
  * (a Google HowTo eligibility requirement).
  */
@@ -49,31 +49,63 @@ function fmtLong(iso?: string): string {
 
 /* --------------------------------- HowTo --------------------------------- */
 
+/**
+ * Whether a deal URL carries the coupon in its query string. Some records
+ * (and a few with a newer code field than the URL) need the code copied from
+ * the page and pasted at checkout instead, so the instructions depend on this.
+ */
+export function couponLinkCarriesCode(url?: string, coupon?: string): boolean {
+  let decoded = url || "";
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    // Keep the raw URL if it contains a stray percent sign.
+  }
+  if (!/[?&]couponCode=/i.test(decoded)) return false;
+  const code = (coupon || "").trim();
+  return !code || decoded.includes(code);
+}
+
+export function howToHeading(deal: Pick<Deal, "provider">): string {
+  return `How to Use This ${deal.provider || "Udemy"} Coupon (4 Steps)`;
+}
+
 export function buildHowToSteps(deal: Deal): HowToStep[] {
   const provider = deal.provider || "Udemy";
   const price = deal.price ?? 0;
   const original = deal.originalPrice && deal.originalPrice > price ? deal.originalPrice : price;
   const discount = discountPctOf(deal);
   const checkoutPrice = price === 0 ? "Free" : formatMoney(price);
-  const expiredClause =
-    discount > 0 ? ` If ${provider} shows ${formatMoney(original)} instead, the coupon has expired.` : "";
+  const priceLabel = price === 0 ? "$0.00" : checkoutPrice;
+  const expired = isDealExpired(deal);
+  const linkCarriesCode = couponLinkCarriesCode(deal.url, deal.coupon);
+  const originalNote = original > price ? `the ${formatMoney(original)} price` : "its usual price";
+  const expiredClause = expired
+    ? ` One thing to know: our notes say this deal ended on ${fmtLong(deal.expiresAt)}, so ${provider} might show ${originalNote} instead. Go ahead and try the link anyway. Sellers sometimes extend these promotions.`
+    : discount > 0
+      ? ` If ${provider} shows ${formatMoney(original)} instead, the coupon has stopped working.`
+      : "";
 
   return [
     {
-      name: "Click the Redeem Coupon button",
-      text: `Press the "Redeem Coupon" button on this page. It opens the ${provider} course page in a new tab with the coupon attached to the link.`,
+      name: `Hit a "Redeem Coupon" button`,
+      text: linkCarriesCode
+        ? `There's one near the top of this page, plus another in the sticky bar and below these steps. Any of them works. The ${provider} course page opens in a new tab, and the coupon is already included in the link.`
+        : `There's one near the top of this page, plus another in the sticky bar and below these steps. Any of them works. The ${provider} course page opens in a new tab. Keep this tab open too, because you'll need the code from the Copy button.`,
     },
     {
-      name: "Check the discounted price",
-      text: `The discount is applied automatically — there is no code to type in.${expiredClause} The price at checkout should read ${checkoutPrice}.`,
+      name: "Check the price before you pay",
+      text: linkCarriesCode
+        ? `No code to type here. Just look at the price box on the ${provider} page. It should say ${priceLabel}.${expiredClause}`
+        : `Come back to this page, hit Copy next to the coupon code, then paste it into the coupon box on ${provider} and apply it. The price should drop to ${priceLabel}.${expiredClause}`,
     },
     {
-      name: "Sign in or create a free account",
-      text: `${provider} requires an account before checkout. Sign in, or register with an email address if you are new — creating an account is free.`,
+      name: "Log in or make a free account",
+      text: `${provider} asks you to log in before you can enroll. If you're new, signing up takes a minute and doesn't cost anything. Stick with the same browser and tab while you do this; switching can make the coupon reset.`,
     },
     {
-      name: "Enroll and start learning",
-      text: `Confirm the price and click "Enroll Now". The course is added to your account with lifetime access${hasCertificate(deal) ? " and a completion certificate once you finish it" : ""}.`,
+      name: "Enroll and start watching",
+      text: `Once the total says ${priceLabel}, click "Enroll Now"${price > 0 ? ' or "Buy Now"' : ""}. The course shows up in your account right away, and you keep access to it${hasCertificate(deal) ? ", with a certificate once you finish" : ""}.`,
     },
   ];
 }
@@ -90,59 +122,67 @@ export function buildKeyTakeaways(deal: Deal): KeyTakeaway[] {
 
   if (price === 0) {
     out.push({
-      lead: "Free with this coupon",
-      text: `enrollment drops from the ${formatMoney(original)} list price to $0.00 while the offer is live.`,
+      lead: "Free with this coupon:",
+      text: `you pay $0.00 instead of the usual ${formatMoney(original)} while the offer lasts.`,
     });
   } else if (discount > 0) {
     out.push({
-      lead: `${discount}% off`,
-      text: `${formatMoney(price)} with the coupon instead of the ${formatMoney(original)} list price — a saving of ${formatMoney(original - price)}.`,
+      lead: "Price with coupon:",
+      text: `${formatMoney(price)} instead of ${formatMoney(original)}. That's ${discount}% off, or ${formatMoney(original - price)} saved.`,
     });
   } else {
     out.push({
-      lead: "Coupon price",
-      text: `${formatMoney(price)} when you enroll through the link on this page.`,
+      lead: "Price:",
+      text: `${formatMoney(price)} when you use the link on this page.`,
     });
   }
 
   const expired = isDealExpired(deal);
-  const verifyText = deal.expiresAt
-    ? `last checked by hand on ${checkedLong} and recorded valid through ${fmtLong(deal.expiresAt)}.`
-    : `last checked by hand on ${checkedLong}; no fixed end date is recorded for this coupon.`;
-  out.push({
-    lead: expired ? "Expired on record" : "Verified deal",
-    text: expired
-      ? `${verifyText} Claim it anyway in case the offer was extended — otherwise the checkout page will show the standard price.`
-      : verifyText,
-  });
+  if (expired) {
+    out.push({
+      lead: "Past its listed end date:",
+      text: `our notes say it ended ${fmtLong(deal.expiresAt)}, and we last checked on ${checkedLong}. Give the link a try anyway. Sellers sometimes extend these deals.`,
+    });
+  } else if (deal.expiresAt) {
+    out.push({
+      lead: "Recently checked:",
+      text: `we looked at it on ${checkedLong}, and our notes have it ending ${fmtLong(deal.expiresAt)}.`,
+    });
+  } else {
+    out.push({
+      lead: "Recently checked:",
+      text: `we looked at it on ${checkedLong}. There's no end date on record, so it could come down at any time.`,
+    });
+  }
 
   if (typeof deal.rating === "number" || typeof deal.students === "number") {
-    const rating = typeof deal.rating === "number" ? `${deal.rating.toFixed(1)}-star rating` : "published catalog data";
-    const students = typeof deal.students === "number" ? ` from ${formatStudents(deal.students)} enrolled learners` : "";
-    out.push({ lead: "Learner feedback", text: `${rating}${students} on ${provider}.` });
+    const bits: string[] = [];
+    if (typeof deal.rating === "number") bits.push(`${deal.rating.toFixed(1)} stars`);
+    if (typeof deal.students === "number") bits.push(`${formatStudents(deal.students)} students`);
+    out.push({ lead: "Student feedback:", text: `${bits.join(" from ")} on ${provider}.` });
   }
 
   if (deal.duration) {
     out.push({
-      lead: `${deal.duration} of video`,
-      text: `self-paced on-demand lessons with lifetime access — study now, revisit whenever you like.`,
+      lead: `${deal.duration} of video:`,
+      text: `you can go through it at your own speed and come back to any lesson whenever you want.`,
     });
   }
 
   const level = (deal.level || "").trim();
-  const langPart = deal.language ? `taught in ${deal.language}` : "delivered online at your own pace";
-  const certClause = hasCertificate(deal) ? " with a certificate of completion once you finish" : "";
+  const certClause = hasCertificate(deal) ? ", and you get a certificate when you finish" : "";
   if (level) {
-    out.push({ lead: `${level} level`, text: `${langPart}${certClause}.` });
+    const langClause = deal.language ? ` Lessons are in ${deal.language}.` : " You can study online at your own pace.";
+    out.push({ lead: "Level:", text: `${level}.${langClause}${hasCertificate(deal) ? " You get a certificate when you finish." : ""}` });
   } else if (deal.language) {
-    out.push({ lead: `Lessons in ${deal.language}`, text: `self-paced study${certClause}.` });
+    out.push({ lead: "Language:", text: `the lessons are in ${deal.language}. Go at your own pace${certClause}.` });
   }
 
   const instructors = (deal.instructor || "").split(",").map((s) => s.trim()).filter(Boolean);
   if (instructors.length) {
     out.push({
-      lead: "Taught by",
-      text: `${instructors.join(", ")} — with the same course materials and updates as full-price students.`,
+      lead: "Taught by:",
+      text: `${instructors.join(", ")}. You get the same lessons and updates as someone paying full price.`,
     });
   }
 
@@ -151,13 +191,13 @@ export function buildKeyTakeaways(deal: Deal): KeyTakeaway[] {
   // (some payment methods are only refundable as Udemy credits).
   if ((deal.price ?? 0) > 0) {
     out.push({
-      lead: "30-day refund window",
-      text: `purchases on ${provider} can be refunded within 30 days, subject to ${provider}'s refund policy — a few payment methods are refundable as store credit only.`,
+      lead: "Refunds:",
+      text: `paid courses on ${provider} can be refunded within 30 days under its policy. A few payment methods come back as store credit only.`,
     });
   } else {
     out.push({
-      lead: "Nothing to refund",
-      text: `the seat costs $0.00 through this coupon, so no payment is at risk — you are only spending your study time.`,
+      lead: "No payment at risk:",
+      text: `this coupon brings the seat to $0.00, so there's nothing to refund. Only your study time.`,
     });
   }
 
@@ -175,34 +215,30 @@ export function buildCouponDetails(deal: Deal): CouponDetailRow[] {
 
   rows.push({ label: "Price with coupon", value: price === 0 ? "Free" : formatMoney(price) });
   if (discount > 0) {
-    rows.push({ label: "Regular price", value: formatMoney(original) });
-    rows.push({ label: "Discount", value: `${discount}% off (you save ${formatMoney(original - price)})` });
+    rows.push({ label: "Usual price", value: formatMoney(original) });
+    rows.push({ label: "You save", value: `${discount}% off (${formatMoney(original - price)})` });
   }
-  rows.push({ label: "Last verified", value: checkedLong });
+  rows.push({ label: "Checked on", value: checkedLong });
   rows.push({
-    label: "Offer ends",
+    label: "Deal ends",
     value: deal.expiresAt
-      ? `${fmtLong(deal.expiresAt)}${isDealExpired(deal) ? " (recorded date has passed)" : ""}`
-      : "No fixed end date recorded",
+      ? `${fmtLong(deal.expiresAt)}${isDealExpired(deal) ? " (already passed)" : ""}`
+      : "No end date listed",
   });
-  rows.push({ label: "Provider", value: deal.provider || "Udemy" });
+  rows.push({ label: "Platform", value: deal.provider || "Udemy" });
   if (deal.category) {
-    rows.push({
-      label: "Category",
-      value: deal.category,
-      href: `/categories/${deal.category.toLowerCase().replace(/&/g, " and ").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-")}`,
-    });
+    rows.push({ label: "Category", value: deal.category, href: `/categories/${slugifyCategory(deal.category)}` });
   }
   const level = (deal.level || "").trim();
   if (level) rows.push({ label: "Level", value: level });
-  if (deal.duration) rows.push({ label: "Duration", value: `${deal.duration} on-demand video` });
+  if (deal.duration) rows.push({ label: "Length", value: `${deal.duration} of video` });
   if (deal.language) rows.push({ label: "Language", value: deal.language });
-  if (typeof deal.students === "number") rows.push({ label: "Enrollments", value: `${formatStudents(deal.students)} students` });
+  if (typeof deal.students === "number") rows.push({ label: "Students so far", value: `${formatStudents(deal.students)} enrolled` });
   if (typeof deal.rating === "number") rows.push({ label: "Rating", value: `${deal.rating.toFixed(1)} / 5` });
-  rows.push({ label: "Access", value: "Lifetime access, self-paced" });
+  rows.push({ label: "Access", value: "Lifetime access, study at your own pace" });
   rows.push({
     label: "Certificate",
-    value: hasCertificate(deal) ? "Certificate of completion" : "Not issued for natively free courses",
+    value: hasCertificate(deal) ? "Included when you finish" : "Not given for free courses",
   });
   return rows;
 }

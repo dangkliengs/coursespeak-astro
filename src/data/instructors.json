@@ -874,7 +874,8 @@
     "image": "https://img-c.udemycdn.com/user/200_H/322512147_ec05_4.jpg"
   },
   "experts-house": {
-    "image": "https://img-c.udemycdn.com/user/200_H/203128838_0e86_6.jpg"
+    "image": "https://img-c.udemycdn.com/user/200_H/203128838_0e86_6.jpg",
+    "about": "Experts House is a specialized engineering training and management firm. We equip both new and experienced engineers with the Required skills and practical expertise needed to excel in their fields.\n\nWith our Instructors Experiences for more than 22 years our courses  are designed to keep Engineers updated on the latest software , AI and advanced methodologies. We also guide professionals in pursuing valuable international certifications."
   },
   "ricardo-cuellar": {
     "image": "https://img-c.udemycdn.com/user/200_H/49501412_d4c3_2.jpg"
@@ -1229,5 +1230,17 @@
   "eraste-akande": {
     "image": "https://img-c.udemycdn.com/user/200_H/261127904_99bf.jpg",
     "about": "Eraste AKANDE IS Certified Elastic Engineer since 2022, I am an Elasticsearch consultant specializing in managing, optimizing, and securing large-scale search and indexing engines. I am also and Elastic Certified Observability Engineer (2025), and Elastic Certified Analyst (2025).\n\nI currently work in the telecommunications industry, where I manage multiple Elasticsearch clusters for telecom operators and regulators. In parallel, I work as a freelancer on Upwork"
+  },
+  "pooja-gadhave": {
+    "image": "https://img-c.udemycdn.com/user/200_H/340282019_2938.jpg",
+    "about": "With over 12 years of professional experience in the technology industry, I am passionate about helping learners build practical, job-ready skills in Artificial Intelligence, Python, Data Science, and Cloud Computing.\n\nMy career began in the creative domain, where I gained extensive experience in graphic design and digital content creation. Over time, my passion for technology led me to specialize in Python programming, Data Science, cloud technologies, and the rapidly evolving field of Generative AI.\n\nFor the past several years, I have been actively learning, implementing, and teaching modern AI technologies, including ChatGPT, Claude, AI-powered automation, prompt engineering, and productivity workflows. I also have hands-on experience with the three major cloud platforms—Microsoft Azure, Google Cloud Platform (GCP), and Amazon Web Services (AWS)—which enables me to connect AI concepts with real-world cloud solutions.\n\nMy teaching philosophy is simple: explain complex topics in the easiest possible way using practical demonstrations, real-world examples, and hands-on exercises. Whether you're a complete beginner or an experienced professional looking to upskill, my goal is to help you gain confidence and apply your knowledge in real projects.\n\nI continuously explore the latest developments in AI, cloud computing, and automation so my courses stay relevant in this fast-changing industry. I look forward to helping you accelerate your learning journey and achieve your career goals."
+  },
+  "jacob-crusherfire": {
+    "image": "https://img-c.udemycdn.com/user/200_H/136683953_448e_4.jpg",
+    "about": "Hey there! I'm Jacob, though most people online know me as crusherfire, which is a name I've used for as long as I can remember.\n\nI've been programming on Roblox for over 4 years, helping countless developers online along the way. After repeatedly hearing that I have a talent for teaching, I decided to share my knowledge with a larger audience, and that’s how the courses were born.\n\nI’m passionate about writing clean, professional Luau code and building strong scripting habits early on. Too often, beginners in the Roblox community face egotistical developers and harsh criticism that drives them away from development altogether. I’m here to change that culture and to make learning scripting approachable, encouraging, and genuinely fun.\n\nIf you ever have feedback or suggestions, I’m all ears. I want this learning journey to be as valuable for you as it is rewarding for me to teach.\n\nLet’s level up your scripting skills together!"
+  },
+  "kurt-lowe": {
+    "image": "https://img-c.udemycdn.com/user/200_H/161843936_8104_3.jpg",
+    "about": "Hello, my name is Kurt Lowe, and I'm 21. I have been developing on Roblox Studio for around 7 years. Like you, I started with no previous experience and no idea of what to do. I'm looking to speed you through the learning stage as efficiently as possible to get you to publish your own games in no time."
   }
 }

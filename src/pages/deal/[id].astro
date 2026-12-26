@@ -3,6 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import "../../styles/deal-page.css";
 import { readDeals } from "../../lib/store";
 import { buildFAQs } from "../../lib/faqs";
+import { buildHowToSteps, howToHeading } from "../../lib/couponSections";
 import { createInstructorSlug, parseInstructors } from "../../lib/instructors";
 import { getInstructorImageByName } from "../../lib/instructorProfiles";
 import DealPage from "../../components/DealPage";
@@ -85,7 +86,17 @@ const discountPercentage = deal.originalPrice && deal.price && deal.originalPric
   ? Math.round(((deal.originalPrice - deal.price) / deal.originalPrice) * 100)
   : 0;
 
-const metaDescription = `${deal.title} Udemy Coupon Code — ${discountPercentage}% Off. Top-rated ${deal.subcategory || deal.category || "online"} course at a huge discount. Grab exclusive offers, claim now, limited time.`;
+const checkedLabel = (() => {
+  const iso = deal.updatedAt || deal.createdAt;
+  if (!iso) return null;
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? null : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+})();
+const priceValue = deal.price ?? 0;
+const priceText = priceValue === 0 ? "$0.00 (free)" : `$${priceValue.toFixed(2)}`;
+const metaDescription = discountPercentage > 0 && deal.originalPrice && deal.price !== undefined
+  ? `We checked this Udemy coupon${checkedLabel ? ` on ${checkedLabel}` : ""}. ${deal.title} comes down to ${priceText} instead of $${deal.originalPrice.toFixed(2)}.`
+  : `We checked this Udemy coupon${checkedLabel ? ` on ${checkedLabel}` : ""} for ${deal.title}. Current price: ${priceText}.`;
 
 const siteUrl = "https://coursespeak.com";
 const dealUrl = `${siteUrl}/deal/${deal.id}/`;
@@ -212,7 +223,7 @@ function extractSkills(deal: Deal): string {
                             "url": siteUrl
                         },
                         "datePublished": deal.updatedAt ? new Date(deal.updatedAt).toISOString().split('T')[0] : undefined,
-                        "reviewBody": `CourseSpeak reviewed "${deal.title}" on ${deal.provider || "Udemy"}. At $${(deal.price ?? 0).toFixed(2)} with the active coupon${deal.originalPrice && deal.price !== undefined && deal.originalPrice > deal.price ? ` (${discountPercentage}% off the $${deal.originalPrice.toFixed(2)} standard price)` : ""}, the course offers strong value${deal.duration ? ` across ${deal.duration} of on-demand video` : ""}${deal.rating ? ` and holds a ${deal.rating.toFixed(1)}-star average from verified students` : ""}.`,
+                        "reviewBody": `We checked this coupon${checkedLabel ? ` on ${checkedLabel}` : ""}. With the code, "${deal.title}" costs ${priceValue === 0 ? "$0.00" : `$${priceValue.toFixed(2)}`}${discountPercentage > 0 && deal.originalPrice && deal.price !== undefined ? ` instead of $${deal.originalPrice.toFixed(2)} (${discountPercentage}% off)` : ""}${deal.duration ? `. It has ${deal.duration} of video` : ""}${deal.rating ? ` and is rated ${deal.rating.toFixed(1)} out of 5 by students` : ""}.`,
                         "reviewRating": {
                             "@type": "Rating",
                             "ratingValue": deal.rating.toString(),
@@ -265,6 +276,28 @@ function extractSkills(deal: Deal): string {
                         }))
                     }] : [];
                 })(),
+                {
+                    "@type": "HowTo",
+                    "@id": `${dealUrl}#howto`,
+                    "name": howToHeading(deal),
+                    "description": `Here's how to use the ${deal.provider || "Udemy"} coupon for ${deal.title}: click through, check the price, sign in, and start the course.`,
+                    "step": buildHowToSteps(deal).map((s, i) => ({
+                        "@type": "HowToStep",
+                        "position": i + 1,
+                        "name": s.name,
+                        "text": s.text
+                    })),
+                    "totalTime": "PT2M",
+                    "estimatedCost": {
+                        "@type": "MonetaryAmount",
+                        "currency": "USD",
+                        "value": deal.price || 0
+                    },
+                    "supply": {
+                        "@type": "HowToSupply",
+                        "name": `${deal.provider || "Udemy"} account`
+                    }
+                },
                 {
                     "@type": "Organization",
                     "@id": `${siteUrl}#organization`,

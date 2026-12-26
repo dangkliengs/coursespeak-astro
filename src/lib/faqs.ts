@@ -1,4 +1,4 @@
-import { joinSentenceList, stripTrailingPunctuation } from "./dealStats";
+import { stripTrailingPunctuation } from "./dealStats";
 
 export interface FAQ {
   q: string;
@@ -62,51 +62,57 @@ export function buildFAQs(deal: FAQSource): FAQ[] {
       q: `How much does ${title} cost with this coupon?`,
       a:
         price === 0
-          ? `The regular price of this ${keyword || provider} course is $${original.toFixed(2)}, and it is currently free of charge on ${provider} with the coupon applied. ${provider} can restore the standard price at any time, so click "Redeem Coupon" to confirm the live price at checkout.`
-          : `Regularly this course costs $${original.toFixed(2)} on ${provider}. With the coupon on this page you pay $${price.toFixed(2)} — a saving of $${(original - price).toFixed(2)}${discount > 0 ? ` (${discount}% off)` : ""}. ${provider} prices can change, so click "Redeem Coupon" to confirm the final price at checkout.`
+          ? `It's usually $${original.toFixed(2)} on ${provider}, but this coupon brings it down to $0.00. ${provider} can put the old price back whenever it likes, so check the total at checkout.`
+          : `It's $${price.toFixed(2)} with the coupon on this page, down from $${original.toFixed(2)} on ${provider}${discount > 0 ? `. That saves you $${(original - price).toFixed(2)} (${discount}%)` : ""}. Prices on ${provider} change, so check the total at checkout before you pay.`
     });
   }
 
+  const expired = deal.expiresAt ? new Date(deal.expiresAt).getTime() < Date.now() : false;
   generated.push({
     q: `Is the coupon for ${title} still valid?`,
-    a: `The coupon for this ${keyword || provider} course was verified on ${fmtDate(deal.updatedAt)}${deal.expiresAt ? ` and is scheduled to run until ${fmtDate(deal.expiresAt)}` : ""}. Coupons on ${provider} are time-limited and can be retired by the instructor without notice, so click "Redeem Coupon" to check current availability before the discount disappears.`
+    a: expired
+      ? `We last checked it on ${fmtDate(deal.updatedAt)}, and our notes had it ending ${fmtDate(deal.expiresAt)}, which has now passed. The seller may have extended it, so give the link a try and check the price at checkout.`
+      : `We last checked it on ${fmtDate(deal.updatedAt)}${deal.expiresAt ? `, and we have it listed through ${fmtDate(deal.expiresAt)}` : ""}. That doesn't lock it in, though. ${provider} instructors can pull a code early, so if the discount still shows when you click through, you're good to go.`
   });
 
   if (deal.duration) {
     const hours = parseHours(deal.duration);
     generated.push({
       q: `How long is the ${title} course?`,
-      a: `The course contains about ${deal.duration} of on-demand video${deal.language ? ` and is taught in ${deal.language}` : ""}. Access is lifetime, so you can work through the material at your own pace and revisit any lecture after finishing.${deal.originalPrice != null && deal.price != null && hours > 0 ? ` At the current coupon price that works out to roughly $${(deal.price / hours).toFixed(2)} per hour of video.` : ""}`
+      a: `It has about ${deal.duration} of video${deal.language ? `, all in ${deal.language}` : ""}. You get lifetime access, so you can go at your own speed and go back to any lesson later.${deal.price != null && deal.price > 0 && hours > 0 ? ` At the coupon price, that works out to about $${(deal.price / hours).toFixed(2)} per hour of video.` : ""}`
     });
   }
 
   if (deal.learn && deal.learn.length > 0) {
+    const learnSnippets = deal.learn.slice(0, 5).map((item) => `“${stripTrailingPunctuation(item)}”`);
     generated.push({
       q: `What will I learn in ${title}?`,
-      a: `The course is built around these outcomes: ${joinSentenceList(deal.learn.slice(0, 5))}. The full section-by-section breakdown is on the ${provider} course page, linked from the REDEEM COUPON button on this page.`
+      a: `The syllabus covers ${learnSnippets.join(", ")}. You can see the full section-by-section outline on the ${provider} course page, which opens when you press Redeem Coupon.`
     });
   }
 
   if (deal.requirements && deal.requirements.length > 0) {
     const beginnerProof = deal.requirements.find(r => BEGINNER_HINT.test(r));
     const otherReqs = beginnerProof ? deal.requirements.filter(r => r !== beginnerProof) : deal.requirements;
+    const quote = (r: string) => `“${stripTrailingPunctuation(r)}”`;
+    const startsFresh = beginnerProof ? /\b(no|none|without|nothing)\b/i.test(beginnerProof) : false;
     generated.push({
       q: `Do I need prior experience to take ${title}?`,
       a: beginnerProof
-        ? `The course is set up so you can start without much of a barrier — the instructor lists: “${stripTrailingPunctuation(beginnerProof)}”.${otherReqs.length ? ` Beyond that you will want: ${joinSentenceList(otherReqs.slice(0, 2))}.` : ""}`
-        : `Yes, some grounding helps. The instructor lists these prerequisites: ${joinSentenceList(deal.requirements.slice(0, 3))}. Review them before enrolling so the ${keyword || provider} material does not move too fast.`
+        ? `${startsFresh ? "You can start from scratch." : "You only need the basics."} The instructor's note says: ${quote(beginnerProof)}.${otherReqs.length ? ` There are a couple of other notes too: ${otherReqs.slice(0, 2).map(quote).join(", ")}.` : ""}`
+        : `Some background helps here. The instructor's notes say: ${deal.requirements.slice(0, 3).map(quote).join(", ")}. Have a look before you enroll so the ${keyword || provider} lessons don't move too fast.`
     });
   }
 
   generated.push({
     q: `Will I get a certificate after completing ${title}?`,
-    a: `Yes. Upon successful completion, ${provider} issues a certificate of completion that you can share on LinkedIn or add to your resume. Lifetime access also means any future updates to the course are included.`
+    a: `Yes. ${provider} gives you a certificate of completion when you finish, and you can add it to LinkedIn or your resume. You also keep access to any updates the instructor makes later.`
   });
 
   if (deal.rating) {
     generated.push({
       q: `What is the rating of ${title} on ${provider}?`,
-      a: `It holds ${deal.rating.toFixed(1)} out of 5 on ${provider}${deal.students ? `, with ${deal.students.toLocaleString()} student${deal.students === 1 ? "" : "s"} enrolled` : ""}. That score, combined with the coupon price on this page, is the quickest signal of whether the ${keyword || "course"} content holds up in practice.`
+      a: `It's rated ${deal.rating.toFixed(1)} out of 5 on ${provider}${deal.students ? `, from ${deal.students.toLocaleString()} student${deal.students === 1 ? "" : "s"}` : ""}. It's a useful sign of whether the course is any good.`
     });
   }
 

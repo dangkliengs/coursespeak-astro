@@ -5,30 +5,31 @@ import "../styles/voucher-hub.css";
 import allDeals from "../data/deals.json";
 import { linuxVouchers, voucherPrice, linuxVoucherCount, LF_AFFILIATE_BASE } from "../data/vouchers";
 
-const ckadUrl = `${LF_AFFILIATE_BASE}?u=https%3A%2F%2Fwww.udemy.com%2Fcertification-vouchers%2Fcertified-kubernetes-application-developer-ckad%2F`;
 const allVouchersUrl = `${LF_AFFILIATE_BASE}?u=https%3A%2F%2Fwww.udemy.com%2Fall-certification-vouchers%2F`;
 
 const currentYear = new Date().getFullYear();
 const lastModified = new Date().toISOString().split("T")[0];
 const updatedLong = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 const canonicalUrl = "https://coursespeak.com/udemy-linux-foundation-exam-vouchers";
-const pageTitle = `Linux Foundation Exam Vouchers ${currentYear}: CKA, CKS & CNPE Save 30%`;
-const pageDescription = `CKA, CKS and CNPE Linux Foundation exam vouchers on Udemy in ${currentYear}: $311.50 vs $445 direct, two exam attempts, 6-month redemption and 12-month exam window. CKAD compared too.`;
-const pageKeywords = "Linux Foundation exam vouchers, CKA voucher, CKS voucher, CNPE voucher, CKAD voucher, Udemy Kubernetes voucher, Kubernetes certification discount";
+const pageTitle = `Linux Foundation Exam Vouchers ${currentYear}: CKA, CKAD, CKS & CNPE Save 30%`;
+const pageDescription = `CKA, CKAD, CKS and CNPE Linux Foundation exam vouchers on Udemy in ${currentYear}: $311.50 vs $445 direct, two exam attempts, 6-month redemption and 12-month exam window.`;
+const pageKeywords = "Linux Foundation exam vouchers, CKA voucher, CKAD voucher, CKS voucher, CNPE voucher, Udemy Kubernetes voucher, Kubernetes certification discount";
 
 const sources = [
   { label: "Linux Foundation CKA", url: "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" },
+  { label: "Linux Foundation CKAD", url: "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/" },
   { label: "Linux Foundation CKS", url: "https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/" },
   { label: "Linux Foundation CNPE", url: "https://training.linuxfoundation.org/certification/certified-cloud-native-platform-engineer-cnpe/" },
   { label: "Udemy voucher catalogue", url: allVouchersUrl },
 ];
 
-const cka = linuxVouchers[0];
-const cks = linuxVouchers[1];
-const cnpe = linuxVouchers[2];
+const cka = linuxVouchers.find((vv) => vv.code === "CKA")!;
+const ckad = linuxVouchers.find((vv) => vv.code === "CKAD")!;
+const cks = linuxVouchers.find((vv) => vv.code === "CKS")!;
+const cnpe = linuxVouchers.find((vv) => vv.code === "CNPE")!;
 
 const faqs = [
-  { q: "Which Linux Foundation exam vouchers can I buy on Udemy?", cat: "catalog", a: "Four: CKA, CKAD, CKS and CNPE. All four are official Linux Foundation vouchers sold by Udemy and cost $311.50 — 30% off the $445 list price. This guide covers the three role tracks in depth (CKA administrator, CKS security, CNPE platform engineering). CKAD is the developer-focused exam. Other Linux Foundation certifications such as LFCS are bought directly." },
+  { q: "Which Linux Foundation exam vouchers can I buy on Udemy?", cat: "catalog", a: "Four: CKA, CKAD, CKS and CNPE. All four are official Linux Foundation vouchers sold by Udemy and cost $311.50 — 30% off the $445 list price. This guide covers all four in depth: CKA for Kubernetes administrators, CKAD for application developers, CKS for security specialists and CNPE for platform engineers. Other Linux Foundation certifications such as LFCS are bought directly." },
   { q: "How much do Linux Foundation exam vouchers cost on Udemy?", cat: "price", a: "$311.50 each in the US, against $445 direct — a $133.50 saving, or 30%. The price is the same for all four vouchers, including CKAD. Regional pricing varies; confirm the live price at checkout." },
   { q: "Do the vouchers include two exam attempts?", cat: "rules", a: "Yes. Both the Udemy voucher and Linux Foundation registration include two attempts. There is no retake add-on to buy and no code to claim. If you fail both attempts, you must buy a new voucher." },
   { q: "How long do I have to use the voucher?", cat: "rules", a: "Udemy vouchers must be redeemed within 6 months of purchase, then the exam must be taken within 12 months of redemption — up to 18 months total, but the 6-month redemption deadline is the one people miss. Direct Linux Foundation purchases give 12 months to schedule and take the exam." },
@@ -38,14 +39,14 @@ const faqs = [
   { q: "Does CKS require CKA?", cat: "choice", a: "Yes. CKS candidates must have taken and passed CKA before attempting CKS. You can buy the CKS voucher first, but do not book the exam until your CKA pass is confirmed — the redemption clock keeps running." },
   { q: "Which should I take first: CKA, CKAD, CKS or CNPE?", cat: "choice", a: "Most people start with CKA: no prerequisites, most widely recognized, and required before CKS. If you build applications rather than administer clusters, CKAD is the better first exam. Take CKS after CKA for security roles. CNPE assumes hands-on platform experience." },
   { q: "Is CNPE worth it?", cat: "choice", a: "CNPE is the newest of the four and targets senior platform engineering roles — platform architect, principal platform engineer. It covers GitOps, platform APIs, observability and policy. It is less established than CKA/CKS, so check local job posts first." },
-  { q: "What is the exam format?", cat: "exam", a: "The three exams in this guide are two-hour, performance-based exams delivered online by PSI. CKA and CKS run on Kubernetes v1.37 as of this check. CNPE uses a Linux-based remote desktop with terminal and web interfaces. CKAD uses the same two-hour performance-based format. There are no multiple-choice questions." },
+  { q: "What is the exam format?", cat: "exam", a: "All four are two-hour, performance-based exams delivered online by PSI. CKA, CKAD and CKS run on Kubernetes v1.37 as of this check. CNPE uses a Linux-based remote desktop with terminal and web interfaces. There are no multiple-choice questions." },
   { q: "How long is the certification valid?", cat: "exam", a: "Two years from the date you pass. To recertify, pass the current exam again before expiry. The voucher is separate from certification validity — it only buys exam attempts." },
   { q: "Can I reschedule or cancel the exam?", cat: "booking", a: "The Linux Foundation and PSI set the rules; check the candidate handbook before booking. The voucher expiry does not move when you reschedule, and vouchers are non-refundable. Book a date you can keep." },
   { q: "Are Linux Foundation vouchers refundable or transferable?", cat: "rules", a: "No. Non-refundable, non-transferable, valid only for the specified exam and only in the country of purchase. The name on your Linux Foundation account must match your government ID." },
   { q: "Do I get the Killer.sh exam simulator?", cat: "exam", a: "Linux Foundation registration includes two Killer.sh simulator attempts with 36 hours of access each. Udemy's page advertises the two exam attempts, so confirm simulator access in your portal after redeeming." },
   { q: "Is the Udemy voucher cheaper than a Linux Foundation sale?", cat: "price", a: "Not always. During a 40%-off Linux Foundation sale the $445 exam drops to $267 — $44.50 below the Udemy price. Compare the live price before buying. The $625 and $645 LF bundles include a subscription or course, not just the exam." },
   { q: "Can I take the exam from home?", cat: "booking", a: "Yes. Exams are online and remotely proctored through PSI. You need a quiet room, stable connection, webcam, microphone and government ID. Run the PSI system test before exam day." },
-  { q: "Why does this guide cover three vouchers in depth?", cat: "catalog", a: "Udemy lists four. This guide focuses on the three role tracks — administrator (CKA), security (CKS) and platform engineering (CNPE). CKAD is the developer-focused exam and is the better fit if you build applications on Kubernetes." },
+  { q: "Does this guide cover all four Linux Foundation vouchers?", cat: "catalog", a: "Yes. The catalogue, price table and exam details cover CKA, CKAD, CKS and CNPE — all four official Linux Foundation vouchers sold on Udemy at $311.50 with two exam attempts. CKAD is the developer track; CKS requires a passed CKA." },
 ];
 
 const jsonLd = {
@@ -76,24 +77,24 @@ const jsonLd = {
       speakable: { "@type": "SpeakableSpecification", cssSelector: ["#quick-answer", ".hb-sub", "#faq"] },
     },
     { "@type": "BreadcrumbList", "@id": `${canonicalUrl}#breadcrumb`, itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: "https://coursespeak.com" }, { "@type": "ListItem", position: 2, name: "Exam Vouchers", item: "https://coursespeak.com/udemy-certification-vouchers" }, { "@type": "ListItem", position: 3, name: "Linux Foundation", item: canonicalUrl }] },
-    { "@type": "ItemList", "@id": `${canonicalUrl}#vouchers`, name: `Linux Foundation Exam Vouchers ${currentYear}`, numberOfItems: linuxVouchers.length + 1, itemListElement: [...linuxVouchers.map((vv, i) => ({ "@type": "ListItem", position: i + 1, url: vv.url, name: `${vv.title} (${vv.code})` })), { "@type": "ListItem", position: 4, url: ckadUrl, name: "Linux Foundation Certified Kubernetes Application Developer (CKAD) Exam Voucher" }] },
+    { "@type": "ItemList", "@id": `${canonicalUrl}#vouchers`, name: `Linux Foundation Exam Vouchers ${currentYear}`, numberOfItems: linuxVouchers.length, itemListElement: linuxVouchers.map((vv, i) => ({ "@type": "ListItem", position: i + 1, url: vv.url, name: `${vv.title} (${vv.code})` })) },
     { "@type": "FAQPage", "@id": `${canonicalUrl}#faq`, mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     {
       "@type": "HowTo",
       "@id": `${canonicalUrl}#how-to-buy`,
       name: `How to buy and redeem a Linux Foundation voucher in ${currentYear}`,
-      description: "Choose CKA, CKS or CNPE, buy on Udemy, redeem in the Linux Foundation My Portal, and schedule through PSI.",
+      description: "Choose CKA, CKAD, CKS or CNPE, buy on Udemy, redeem in the Linux Foundation My Portal, and schedule through PSI.",
       totalTime: "PT10M",
       estimatedCost: { "@type": "MonetaryAmount", value: "311.50", currency: "USD" },
       step: [
-        { "@type": "HowToStep", position: 1, name: "Choose the exam", text: "CKA for administrators, CKS after CKA for security, CNPE for platform engineers. CKAD is the developer alternative.", url: `${canonicalUrl}#decision` },
+        { "@type": "HowToStep", position: 1, name: "Choose the exam", text: "CKA for administrators, CKAD for application developers, CKS after CKA for security, CNPE for platform engineers.", url: `${canonicalUrl}#decision` },
         { "@type": "HowToStep", position: 2, name: "Compare the price", text: "$311.50 vs $445 direct — 30% off, with two exam attempts included.", url: `${canonicalUrl}#prices` },
         { "@type": "HowToStep", position: 3, name: "Buy on Udemy", text: "Coupons do not apply to vouchers. The voucher is non-refundable and country-locked.", url: `${canonicalUrl}#vouchers` },
         { "@type": "HowToStep", position: 4, name: "Redeem in My Portal", text: "Copy the code from My Learning → Certifications and redeem it in the Linux Foundation My Portal within 6 months.", url: `${canonicalUrl}#steps` },
         { "@type": "HowToStep", position: 5, name: "Schedule with PSI", text: "Choose an online proctored date through PSI and take the exam within 12 months of redemption.", url: `${canonicalUrl}#steps` },
       ],
     },
-    { "@type": "Person", "@id": "https://coursespeak.com/#author", name: "Josh Smith", jobTitle: "Founder & Editor, CourseSpeak", url: "https://coursespeak.com/about", knowsAbout: ["Kubernetes certification", "CKA", "CKS", "CNPE", "Linux Foundation exam vouchers"] },
+    { "@type": "Person", "@id": "https://coursespeak.com/#author", name: "Josh Smith", jobTitle: "Founder & Editor, CourseSpeak", url: "https://coursespeak.com/about", knowsAbout: ["Kubernetes certification", "CKA", "CKAD", "CKS", "CNPE", "Linux Foundation exam vouchers"] },
   ],
 };
 
@@ -121,8 +122,8 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
       <span class="hb-eyebrow"><span class="hb-dot"></span> Linux Foundation voucher command center · checked <time datetime={lastModified}>{updatedLong}</time></span>
       <h1 class="hb-title">Linux Foundation <span>Exam Vouchers {currentYear}</span></h1>
       <p class="hb-sub">
-        <strong>CKA, CKS and CNPE</strong> at <strong>$311.50</strong> instead of $445 — a flat <strong>30% saving</strong> with two exam attempts.
-        CKA first, CKS after CKA, CNPE for platform engineers. Every rule, price and redemption step checked in one place.
+        <strong>CKA, CKAD, CKS and CNPE</strong> at <strong>$311.50</strong> instead of $445 — a flat <strong>30% saving</strong> with two exam attempts.
+        CKA first, CKS after CKA, CKAD for application developers, CNPE for platform engineers. Every rule, price and redemption step checked in one place.
       </p>
       <div class="hb-metrics">
         <div class="hb-metric"><b>{linuxVoucherCount}</b><span>vouchers compared</span></div>
@@ -137,6 +138,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
       <p class="hb-meta">
         By <a href="/about#author">Josh Smith</a>, Founder &amp; Editor · Reviewed <time datetime={lastModified}>{updatedLong}</time> ·
         Sources: <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" target="_blank" rel="noopener noreferrer">CKA</a>,
+        <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/" target="_blank" rel="noopener noreferrer">CKAD</a>,
         <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/" target="_blank" rel="noopener noreferrer">CKS</a>,
         <a href="https://training.linuxfoundation.org/certification/certified-cloud-native-platform-engineer-cnpe/" target="_blank" rel="noopener noreferrer">CNPE</a> and
         <a href={allVouchersUrl} target="_blank" rel="sponsored noopener noreferrer">Udemy catalogue</a>.
@@ -152,7 +154,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
           <span class="hb-ticker-price"><b>{voucherPrice(vv)}</b><span>Udemy</span></span>
         </a>
       ))}
-      <div class="hb-ticker-foot">CKAD is also available at $311.50 — link in the decision desk below.</div>
+      <div class="hb-ticker-foot">All four vouchers checked {updatedLong}. Prices vary by country — confirm at checkout.</div>
     </aside>
   </div>
 </section>
@@ -179,16 +181,16 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     <span class="hb-answer-label">Answer first · fact-checked {updatedLong}</span>
     <h2>Linux Foundation vouchers: the 60-second answer</h2>
     <p>
-      Udemy sells <strong>three featured Linux Foundation vouchers</strong> — CKA, CKS and CNPE — at <strong>$311.50 each</strong>,
+      Udemy sells <strong>four Linux Foundation vouchers</strong> — CKA, CKAD, CKS and CNPE — at <strong>$311.50 each</strong>,
       against the <strong>$445</strong> list price. That is a <strong>30% saving</strong> and two exam attempts are included.
-      CKA is the entry point with no prerequisites. CKS requires CKA to be passed first. CNPE targets senior platform engineers.
-      A fourth voucher, CKAD, is available for Kubernetes application developers at the same price. Vouchers are exam-specific and non-refundable.
+      CKA is the administrator entry point with no prerequisites, CKAD is the developer track, CKS requires CKA to be passed first,
+      and CNPE targets senior platform engineers. Vouchers are exam-specific and non-refundable.
     </p>
     <ul>
       <li><strong>Kubernetes admin:</strong> CKA first — most recognized, no prerequisites, required before CKS.</li>
+      <li><strong>Application developer:</strong> CKAD is the developer-focused exam and the better first step if you build apps on Kubernetes.</li>
       <li><strong>Security:</strong> pass CKA, then book CKS. Do not sit CKS before your CKA pass is confirmed.</li>
       <li><strong>Platform engineering:</strong> CNPE covers GitOps, platform APIs, observability and policy.</li>
-      <li><strong>Developer:</strong> CKAD is the application-developer alternative at $311.50.</li>
       <li><strong>Clocks:</strong> redeem within 6 months of purchase, then take the exam within 12 months of redemption.</li>
     </ul>
     <div class="hb-chips">
@@ -219,14 +221,14 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
           <span><b>I build internal developer platforms</b><small>CNPE at $311.50, two attempts included.</small></span>
         </label>
         <label class="hb-option">
-          <input type="radio" name="hb-goal" value="ckad" data-title="Go CKAD" data-text="CKAD is the developer-focused Kubernetes exam: designing and building cloud-native applications rather than administering clusters. Same $311.50 price and two-hour performance-based format." data-label="Get the CKAD voucher →" data-link={ckadUrl} />
+          <input type="radio" name="hb-goal" value="ckad" data-title="Go CKAD" data-text="CKAD is the developer-focused Kubernetes exam: designing and building cloud-native applications rather than administering clusters. Same $311.50 price and two-hour performance-based format." data-label="Get the CKAD voucher →" data-link={ckad.url} />
           <span><b>I write applications for Kubernetes</b><small>CKAD is the developer alternative to CKA.</small></span>
         </label>
       </div>
       <div class="hb-result" id="hb-result">
         <h3 id="hb-result-title">Your best exam</h3>
         <p id="hb-result-text">Choose a statement on the left. We'll match it to the current exam and voucher link.</p>
-        <p style={{ marginTop: "0.8rem" }}><a id="hb-result-link" href="#vouchers">Compare the 3 vouchers →</a></p>
+        <p style={{ marginTop: "0.8rem" }}><a id="hb-result-link" href="#vouchers">Compare all {linuxVoucherCount} vouchers →</a></p>
         <p style={{ marginTop: "0.7rem" }}><a href={cka.url} target="_blank" rel="sponsored noopener noreferrer" class="hb-btn hb-btn-primary" style={{ fontSize: "0.8rem", padding: "0.6rem 1rem" }}>Get the voucher →</a></p>
       </div>
     </div>
@@ -237,8 +239,8 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
   <div class="hb-section-head-row">
     <div class="hb-head">
       <span class="hb-kicker">Full set</span>
-      <h2 class="hb-h2">The three role-track vouchers on Udemy</h2>
-      <p class="hb-lead">Each voucher is exam-specific: a CKA voucher cannot book CKS or CNPE. All three cost $311.50 and include two attempts.</p>
+      <h2 class="hb-h2">All {linuxVoucherCount} Linux Foundation vouchers on Udemy</h2>
+      <p class="hb-lead">Each voucher is exam-specific: a CKA voucher cannot book CKAD, CKS or CNPE. All four cost $311.50 and include two attempts.</p>
     </div>
     <a href={allVouchersUrl} target="_blank" rel="sponsored noopener noreferrer" class="hb-btn hb-btn-primary">Browse vouchers →</a>
   </div>
@@ -260,8 +262,8 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     ))}
   </div>
   <div class="hb-answer" style={{ marginTop: "1.2rem" }}>
-    <h2 style={{ fontSize: "1.05rem", marginTop: 0 }}>What about CKAD?</h2>
-    <p style={{ marginBottom: 0 }}>Udemy lists a fourth Linux Foundation voucher: CKAD (Certified Kubernetes Application Developer) at the same $311.50 with two attempts. It is the developer-focused exam. Use the <a href={ckadUrl} target="_blank" rel="sponsored noopener noreferrer" style={{ color: "var(--brand)", fontWeight: 700 }}>CKAD voucher link</a> if you build applications on Kubernetes rather than administer clusters. Other LF certifications, including LFCS, are bought directly from the Linux Foundation.</p>
+    <h2 style={{ fontSize: "1.05rem", marginTop: 0 }}>Choosing between CKA and CKAD</h2>
+    <p style={{ marginBottom: 0 }}>CKA is for Kubernetes administrators and is required before CKS; CKAD is for application developers who design, build and run workloads on Kubernetes. Both cost $311.50 on Udemy with two attempts, have no prerequisites, use two-hour performance-based exams on Kubernetes v1.37, and are valid for two years. Other LF certifications, including LFCS, are bought directly from the Linux Foundation.</p>
   </div>
 </section>
 
@@ -273,6 +275,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     <div class="hb-ladder" style={{ margin: "1.6rem 0 0.8rem" }}>
       {[
         { label: "CKA voucher vs list", retail: 445, udemy: 311.5, save: "$133.50 saved" },
+        { label: "CKAD voucher vs list", retail: 445, udemy: 311.5, save: "$133.50 saved" },
         { label: "CKS voucher vs list", retail: 445, udemy: 311.5, save: "$133.50 saved" },
         { label: "CNPE voucher vs list", retail: 445, udemy: 311.5, save: "$133.50 saved" },
         { label: "40%-off LF sale", retail: 445, udemy: 267, save: "$44.50 below Udemy" },
@@ -341,26 +344,27 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
   <div class="hb-section-inner">
     <span class="hb-kicker">Exam details</span>
     <h2 class="hb-h2">Format, prerequisites and validity</h2>
-    <p class="hb-lead">All three are two-hour, performance-based exams delivered online by PSI. There are no multiple-choice questions.</p>
+    <p class="hb-lead">All four are two-hour, performance-based exams delivered online by PSI. There are no multiple-choice questions.</p>
     <div class="hb-table-wrap" style={{ marginTop: "1.5rem" }}>
       <table class="hb-table">
         <caption>Details checked against Linux Foundation exam pages on <time datetime={lastModified}>{updatedLong}</time>. Exam versions and policies can change — confirm before booking.</caption>
-        <thead><tr><th scope="col">Detail</th><th scope="col">CKA</th><th scope="col">CKS</th><th scope="col">CNPE</th></tr></thead>
+        <thead><tr><th scope="col">Detail</th><th scope="col">CKA</th><th scope="col">CKAD</th><th scope="col">CKS</th><th scope="col">CNPE</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Best for</th><td>Kubernetes administration</td><td>Kubernetes security</td><td>Platform engineering</td></tr>
-          <tr><th scope="row">Prerequisite</th><td>None</td><td><strong style={{ color: "var(--brand)" }}>CKA passed</strong></td><td>None (advanced content)</td></tr>
-          <tr><th scope="row">Duration</th><td>2 hours</td><td>2 hours</td><td>2 hours</td></tr>
-          <tr><th scope="row">Format</th><td>Performance-based, command line</td><td>Performance-based, command line</td><td>Linux remote desktop</td></tr>
-          <tr><th scope="row">Kubernetes version</th><td>v1.37 at this check</td><td>v1.37 at this check</td><td>Current cloud-native tooling</td></tr>
-          <tr><th scope="row">Attempts</th><td>2</td><td>2</td><td>2</td></tr>
-          <tr><th scope="row">Certification validity</th><td>2 years</td><td>2 years</td><td>2 years</td></tr>
-          <tr><th scope="row">Delivery</th><td>PSI, online proctored</td><td>PSI, online proctored</td><td>PSI, online proctored</td></tr>
-          <tr><th scope="row">Simulator</th><td>Two Killer.sh attempts with LF registration</td><td>Two Killer.sh attempts with LF registration</td><td>Two Killer.sh attempts with LF registration</td></tr>
+          <tr><th scope="row">Best for</th><td>Kubernetes administration</td><td>Kubernetes application development</td><td>Kubernetes security</td><td>Platform engineering</td></tr>
+          <tr><th scope="row">Prerequisite</th><td>None</td><td>None</td><td><strong style={{ color: "var(--brand)" }}>CKA passed</strong></td><td>None (advanced content)</td></tr>
+          <tr><th scope="row">Duration</th><td>2 hours</td><td>2 hours</td><td>2 hours</td><td>2 hours</td></tr>
+          <tr><th scope="row">Format</th><td>Performance-based, command line</td><td>Performance-based, command line</td><td>Performance-based, command line</td><td>Linux remote desktop</td></tr>
+          <tr><th scope="row">Kubernetes version</th><td>v1.37 at this check</td><td>v1.37 at this check</td><td>v1.37 at this check</td><td>Current cloud-native tooling</td></tr>
+          <tr><th scope="row">Attempts</th><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+          <tr><th scope="row">Certification validity</th><td>2 years</td><td>2 years</td><td>2 years</td><td>2 years</td></tr>
+          <tr><th scope="row">Delivery</th><td>PSI, online proctored</td><td>PSI, online proctored</td><td>PSI, online proctored</td><td>PSI, online proctored</td></tr>
+          <tr><th scope="row">Simulator</th><td>Two Killer.sh attempts with LF registration</td><td>Two Killer.sh attempts with LF registration</td><td>Two Killer.sh attempts with LF registration</td><td>Two Killer.sh attempts with LF registration</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="hb-trio" style={{ marginTop: "1.5rem" }}>
+    <div class="hb-grid4" style={{ marginTop: "1.5rem" }}>
       <div class="hb-rule"><h3>CKA domains</h3><p>Cluster architecture 25% · Troubleshooting 30% · Workloads 15% · Services &amp; networking 20% · Storage 10%.</p></div>
+      <div class="hb-rule"><h3>CKAD domains</h3><p>Application design &amp; build 20% · Deployment 20% · Observability &amp; maintenance 15% · Environment, configuration &amp; security 25% · Services &amp; networking 20%.</p></div>
       <div class="hb-rule"><h3>CKS domains</h3><p>Cluster setup 15% · Cluster hardening 15% · System hardening 10% · Microservice vulnerabilities 20% · Supply chain 20% · Monitoring &amp; runtime 20%.</p></div>
       <div class="hb-rule"><h3>CNPE domains</h3><p>Platform architecture 15% · GitOps &amp; delivery 25% · Platform APIs &amp; self-service 25% · Observability 20% · Security &amp; policy 15%.</p></div>
     </div>
@@ -397,7 +401,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     <h2 class="hb-h2">Buy and redeem in five steps</h2>
     <p class="hb-lead">Udemy sells the voucher; the Linux Foundation owns the certification and PSI delivers the exam. Buying and booking are separate actions.</p>
     <div class="hb-timeline" style={{ marginTop: "1.6rem" }}>
-      <div class="hb-step"><h3>1. Choose the exam</h3><p>CKA first for most people. CKS only after CKA is passed. CNPE for platform engineering. CKAD for application developers.</p></div>
+      <div class="hb-step"><h3>1. Choose the exam</h3><p>CKA first for administrators. CKAD for application developers. CKS only after CKA is passed. CNPE for platform engineering.</p></div>
       <div class="hb-step"><h3>2. Buy on Udemy</h3><p>$311.50. Coupons do not apply to vouchers. The voucher is non-refundable and country-locked.</p></div>
       <div class="hb-step"><h3>3. Copy the code</h3><p>Find it in My Learning → Certifications. Keep the purchase date — the 6-month redemption clock starts then.</p></div>
       <div class="hb-step"><h3>4. Redeem in My Portal</h3><p>Sign in to the Linux Foundation My Portal and redeem the code within 6 months of purchase.</p></div>
@@ -405,7 +409,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     </div>
     <div class="hb-answer" style={{ marginTop: "1.5rem" }}>
       <h2 style={{ fontSize: "1.05rem", marginTop: 0 }}>Before you pay, check six things</h2>
-      <p style={{ marginBottom: 0 }}>The exact exam (CKA, CKS or CNPE) · the live price · your country · the 6-month redemption deadline · the CKA requirement for CKS · that your Linux Foundation account name matches your photo ID.</p>
+      <p style={{ marginBottom: 0 }}>The exact exam (CKA, CKAD, CKS or CNPE) · the live price · your country · the 6-month redemption deadline · the CKA requirement for CKS · that your Linux Foundation account name matches your photo ID.</p>
     </div>
   </div>
 </section>
@@ -467,7 +471,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     <img src="/images/author.jpg" alt="Josh Smith, founder and editor of CourseSpeak" width="70" height="70" loading="lazy" />
     <div>
       <b>Josh Smith · Founder &amp; Editor, CourseSpeak</b>
-      <p>Josh has spent 8+ years testing Udemy coupons and certification voucher offers. He checked the Linux Foundation prices, voucher windows and CKA/CKS/CNPE requirements in this guide on <time datetime={lastModified}>{updatedLong}</time>. See <a href="/about#author" style={{ color: "var(--brand)" }}>author profile</a> or <a href="/contact" style={{ color: "var(--brand)" }}>report a correction</a>.</p>
+      <p>Josh has spent 8+ years testing Udemy coupons and certification voucher offers. He checked the Linux Foundation prices, voucher windows and CKA/CKAD/CKS/CNPE requirements in this guide on <time datetime={lastModified}>{updatedLong}</time>. See <a href="/about#author" style={{ color: "var(--brand)" }}>author profile</a> or <a href="/contact" style={{ color: "var(--brand)" }}>report a correction</a>.</p>
     </div>
   </div>
 </section>
@@ -480,7 +484,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     <a href={cka.url} target="_blank" rel="sponsored noopener noreferrer" class="hb-btn hb-btn-primary">Get CKA voucher →</a>
     <a href={cks.url} target="_blank" rel="sponsored noopener noreferrer" class="hb-btn hb-btn-ghost">Get CKS voucher →</a>
     <a href={cnpe.url} target="_blank" rel="sponsored noopener noreferrer" class="hb-btn hb-btn-ghost">Get CNPE voucher →</a>
-    <a href={ckadUrl} target="_blank" rel="sponsored noopener noreferrer" class="hb-btn-quiet">CKAD voucher →</a>
+    <a href={ckad.url} target="_blank" rel="sponsored noopener noreferrer" class="hb-btn-quiet">CKAD voucher →</a>
   </div>
 </section>
 

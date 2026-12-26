@@ -26,8 +26,8 @@ const priceRows = [
   { cert: "Tech+", code: "FC0-U71", retail: 129, note: "Entry-level; no prerequisites." },
   { cert: "A+ (per core)", code: "220-1201 / 220-1202", retail: 274, note: "Two exams required; budget for two vouchers." },
   { cert: "Network+", code: "N10-009", retail: 399, note: "N10-010 is a draft; no launch date." },
-  { cert: "Security+", code: "SY0-701", retail: 439, note: "SY0-801 launches Nov 17, 2026." },
-  { cert: "CySA+", code: "CS0-004", retail: 439, note: "CS0-003 retires Dec 22, 2026." },
+  { cert: "Security+", code: "SY0-701", retail: 439, note: "SY0-801 launched Nov 17, 2026." },
+  { cert: "CySA+", code: "CS0-004", retail: 439, note: "CS0-003 retired Dec 22, 2026." },
   { cert: "PenTest+", code: "PT0-003", retail: 439, note: "Current V3; no PT0-004 announced." },
   { cert: "SecurityX", code: "CAS-005", retail: 544, note: "Expert-level; pass/fail scoring." },
   { cert: "Linux+", code: "XK0-006", retail: 399, note: "V8, launched July 2025." },
@@ -47,8 +47,8 @@ const priceRows = [
 }));
 
 const changeRows = [
-  { cert: "Security+", old: "SY0-701", next: "SY0-801", date: "SY0-801 launches November 17, 2026; SY0-701 English retires June 11, 2027 (translations August 13, 2027)", impact: "Udemy currently lists SY0-701. Buy it only if you will sit before retirement; a SY0-701 voucher cannot book SY0-801." },
-  { cert: "CySA+", old: "CS0-003", next: "CS0-004", date: "CS0-003 retires December 22, 2026 (English)", impact: "Buy CS0-004. Old-code vouchers cannot be used for the new exam." },
+  { cert: "Security+", old: "SY0-701", next: "SY0-801", date: "SY0-801 launched November 17, 2026; SY0-701 English retires June 11, 2027 (translations August 13, 2027)", impact: "Udemy currently lists SY0-701. Buy it only if you will sit before retirement; a SY0-701 voucher cannot book SY0-801." },
+  { cert: "CySA+", old: "CS0-003", next: "CS0-004", date: "CS0-003 retired December 22, 2026 (English)", impact: "Buy CS0-004. Old-code vouchers cannot be used for the new exam." },
   { cert: "DataSys+", old: "DS0-001", next: "DS0-002", date: "DS0-002 launched October 13, 2026; DS0-001 retires April 16, 2027", impact: "Udemy's page is generic. Confirm DS0-002 when scheduling; DS0-001 vouchers expire with the old exam." },
   { cert: "Network+", old: "N10-009", next: "N10-010 (draft)", date: "No launch date announced", impact: "N10-009 remains current. Do not wait for a draft with no date." },
   { cert: "Server+", old: "SK0-005", next: "SK0-006 (draft)", date: "No launch date announced", impact: "SK0-005 remains current. Do not wait for a draft with no date." },
@@ -59,11 +59,11 @@ const faqs = [
   { q: "Which CompTIA vouchers can I buy on Udemy?", cat: "catalog", a: "Udemy lists 15 CompTIA voucher products, and all 15 map to exams you can book today: Tech+ FC0-U71, A+ 220-1201/220-1202, Network+ N10-009, Security+ SY0-701, CySA+ CS0-004, PenTest+ PT0-003, SecurityX CAS-005, Linux+ XK0-006, Cloud+ CV0-004, Server+ SK0-005, CloudNetX CNX-001, Data+ DA0-002, DataSys+ DS0-002, DataAI DY0-001 and Project+ PK0-005. Unlike AWS, each CompTIA voucher is sold for a specific exam, so the exam code on the voucher matters." },
   { q: "How much do CompTIA vouchers cost on Udemy?", cat: "price", a: "CompTIA US retail fees run from $129 for Tech+ to $544 for SecurityX, CloudNetX and DataAI. Udemy advertises about 10% off, and US checkouts in July 2026 showed 12.5% off, so expect roughly $113–$116 for Tech+, $384–$395 for Security+, $349–$359 for Network+ or Linux+, and $476–$490 for the $544 expert exams. Regional pricing varies — confirm the live price at checkout." },
   { q: "Does one A+ voucher cover both Core 1 and Core 2?", cat: "exam", a: "No. One CompTIA A+ voucher covers either Core 1 (220-1201) or Core 2 (220-1202), never both. You need two vouchers to earn the certification. At $274 retail per core, that is $548 retail, or roughly $480–$494 through Udemy for both." },
-  { q: "Which Security+ version should I buy — SY0-701 or SY0-801?", cat: "changes", a: "SY0-701 is the current exam and the version Udemy currently lists. SY0-801 launches November 17, 2026, and SY0-701 retires June 11, 2027 in English (translations August 13, 2027). If you will sit before June 11, 2027, SY0-701 is fine. If your date could slip past that, wait for the SY0-801 voucher listing — a SY0-701 voucher cannot be used for SY0-801." },
-  { q: "What happens to my voucher when an exam retires?", cat: "changes", a: "The retirement date overrides the voucher expiry date. CompTIA vouchers are exam-specific, so a voucher for a retiring exam cannot be used for its replacement. If you already hold a SY0-701, CS0-003 or DS0-001 voucher, sit the exam before the last date. Vouchers are non-refundable." },
-  { q: "Is CySA+ CS0-004 current?", cat: "changes", a: "Yes. CS0-004 is the current exam. The older CS0-003 retires December 22, 2026 in English. Buy the CS0-004 voucher, and check that the code shown at scheduling is CS0-004." },
+  { q: "Which Security+ version should I buy — SY0-701 or SY0-801?", cat: "changes", a: "SY0-701 remains bookable and is the version Udemy currently lists until it retires June 11, 2027 in English (translations August 13, 2027); SY0-801 launched November 17, 2026. If you will sit before June 11, 2027, SY0-701 is fine. If your date could slip past that, wait for the SY0-801 voucher listing — a SY0-701 voucher cannot be used for SY0-801." },
+  { q: "What happens to my voucher when an exam retires?", cat: "changes", a: "The retirement date overrides the voucher expiry date. CompTIA vouchers are exam-specific, so a voucher for a retired exam cannot be used for its replacement or refunded. CS0-003 retired December 22, 2026; SY0-701 and DS0-001 vouchers cannot be used for the replacement exams." },
+  { q: "Is CySA+ CS0-004 current?", cat: "changes", a: "Yes. CS0-004 is the current exam. The older CS0-003 retired December 22, 2026 in English. Buy the CS0-004 voucher, and check that the code shown at scheduling is CS0-004." },
   { q: "What is the current DataSys+ exam code?", cat: "changes", a: "DataSys+ V2 is DS0-002, launched October 13, 2026. The older DS0-001 retires April 16, 2027. Udemy's DataSys+ page is generic, so confirm DS0-002 when you schedule." },
-  { q: "Is there a new Network+ or Server+ exam?", cat: "changes", a: "Only drafts. N10-010 and SK0-006 objectives exist, but CompTIA has not announced launch dates as of November 3, 2026. N10-009 and SK0-005 remain current and are the versions Udemy sells." },
+  { q: "Is there a new Network+ or Server+ exam?", cat: "changes", a: "Only drafts. N10-010 and SK0-006 objectives exist, but CompTIA has not announced launch dates as of December 26, 2026. N10-009 and SK0-005 remain current and are the versions Udemy sells." },
   { q: "How does Retake Assurance work on CompTIA exams?", cat: "retake", a: "Retake Assurance is Udemy's optional CompTIA retake add-on. You must buy it together with the original voucher — it cannot be added after you fail. If you do not pass, rebook the same exam and use the same voucher code; there is no new code to wait for. It covers one extra attempt and must be used before the voucher expires. If you pass first time, the add-on expires unused and is not refunded." },
   { q: "Is CompTIA Retake Assurance the same as AWS Second Chance?", cat: "retake", a: "No. Both cover one extra attempt and both must be bought with the original voucher, but the mechanics differ. CompTIA Retake Assurance reuses the same voucher code and needs no claim. AWS Second Chance requires you to report the failed result in My learning, then Udemy verifies it and issues a new code, usually within seven days." },
   { q: "How do I schedule a CompTIA exam with a voucher?", cat: "booking", a: "Sign in to your CompTIA certification account and follow the scheduling link to Pearson VUE. Choose online proctoring or a test centre, then paste the voucher code from My learning → Certifications at payment. Vouchers are valid only in the country of purchase, and your CompTIA profile name must match your photo ID." },
@@ -75,7 +75,7 @@ const faqs = [
   { q: "Which CompTIA cert should I take first?", cat: "choice", a: "No IT experience: Tech+ then A+. Some help-desk exposure: Network+ then Security+ — the combination most IT-to-security posts ask for. After Security+: CySA+ for defence, PenTest+ for offensive security, Linux+ or Cloud+ for infrastructure. Data roles: Data+ then DataSys+ then DataAI. Project delivery: Project+." },
   { q: "Can I use a CompTIA voucher for a different exam?", cat: "rules", a: "No. CompTIA vouchers are exam-specific, not level-wide. A Security+ voucher books SY0-701 only — it cannot be redirected to Network+, SY0-801, or any other exam. Check the code before you pay, because the voucher is non-refundable." },
   { q: "Does the voucher include the exam objectives or a study guide?", cat: "rules", a: "No. A voucher buys one exam attempt only. CompTIA publishes the official exam objectives for free, and Udemy coupons work on prep courses — never on the voucher itself. Budget separately for training." },
-  { q: "How do I know which exam code my voucher books?", cat: "booking", a: "The code is printed on the Udemy voucher product title and appears again when you schedule through Pearson VUE. For transitioning exams — Security+ SY0-701, CySA+ CS0-003, DataSys+ DS0-001 — confirm the exact code at scheduling before paying with the voucher." },
+  { q: "How do I know which exam code my voucher books?", cat: "booking", a: "The code is printed on the Udemy voucher product title and appears again when you schedule through Pearson VUE. For transitioning exams — Security+ SY0-701, CySA+ CS0-004, DataSys+ DS0-002 — confirm the exact code at scheduling before paying with the voucher." },
 ];
 
 const jsonLd = {
@@ -222,7 +222,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
       <li><strong>No experience:</strong> Tech+ FC0-U71 first, then A+ (budget two vouchers, about $480–$494 total).</li>
       <li><strong>Best job value:</strong> Security+ SY0-701 or Network+ N10-009 — the baseline for IT-to-security roles.</li>
       <li><strong>Safety net:</strong> add Retake Assurance at purchase; it reuses the same voucher code and cannot be added later.</li>
-      <li><strong>Testing in 2027:</strong> check the transition table — SY0-701, CS0-003 and DS0-001 vouchers cannot book the replacement exams.</li>
+      <li><strong>Testing in 2027:</strong> check the transition table — CS0-003 retired December 22, 2026, and SY0-701 / DS0-001 vouchers cannot book the replacement exams.</li>
     </ul>
     <div class="hb-chips">
       {sources.map((s) => (
@@ -244,7 +244,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
           <span><b>I'm starting in IT support</b><small>A+ is two exams. Tech+ works if you are a complete beginner.</small></span>
         </label>
         <label class="hb-option">
-          <input type="radio" name="hb-goal" value="security" data-title="Start with Security+" data-text="Security+ SY0-701 is the most-booked CompTIA voucher and the baseline certification for IT-to-security roles. Check the date first: SY0-801 launches November 17, 2026 and SY0-701 retires June 11, 2027." data-label="Get the Security+ voucher →" data-link={comptiaVouchers[3].url} />
+          <input type="radio" name="hb-goal" value="security" data-title="Start with Security+" data-text="Security+ SY0-701 is the most-booked CompTIA voucher and the baseline certification for IT-to-security roles. Check the date first: SY0-801 launched November 17, 2026 and SY0-701 retires June 11, 2027." data-label="Get the Security+ voucher →" data-link={comptiaVouchers[3].url} />
           <span><b>I'm moving into cybersecurity</b><small>Security+ is the baseline; check the SY0-701 → SY0-801 calendar.</small></span>
         </label>
         <label class="hb-option">
@@ -395,10 +395,10 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
   <div class="hb-section-inner">
     <span class="hb-kicker">Exam transitions</span>
     <h2 class="hb-h2">CompTIA exam changes: 2026–2027</h2>
-    <p class="hb-lead">Three exams in this list are changing code or retiring, and two more have draft objectives with no launch date. Because vouchers are exam-specific, the version you buy matters more than with AWS or Microsoft.</p>
+    <p class="hb-lead">Three exams in this list changed code or are retiring, and two more have draft objectives with no launch date. Because vouchers are exam-specific, the version you buy matters more than with AWS or Microsoft.</p>
     <div class="hb-table-wrap" style={{ marginTop: "1.5rem" }}>
       <table class="hb-table">
-        <caption>Dates checked against CompTIA certification pages on November 3, 2026. CompTIA can change schedules — confirm the exam page before booking.</caption>
+        <caption>Dates checked against CompTIA certification pages on December 26, 2026. CompTIA can change schedules — confirm the exam page before booking.</caption>
         <thead><tr><th scope="col">Certification</th><th scope="col">Old code</th><th scope="col">Current / next</th><th scope="col">Key date</th><th scope="col">Voucher impact</th></tr></thead>
         <tbody>
           {changeRows.map((r) => (
@@ -416,7 +416,7 @@ const coursePicks = coursePickIds.map((pick) => ({ ...pick, deal: getDeal(pick.i
     <div class="hb-mistakes" style={{ marginTop: "1.5rem" }}>
       <div class="hb-mistake"><b>01</b><div><strong>The code is locked</strong>A SY0-701 voucher books SY0-701 only. It cannot be redirected to SY0-801 or another exam.</div></div>
       <div class="hb-mistake"><b>02</b><div><strong>Retirement beats expiry</strong>A nine-month voucher is useless for an exam that retires in three months.</div></div>
-      <div class="hb-mistake"><b>03</b><div><strong>CySA+ old stock</strong>CS0-003 retires December 22, 2026. Buy CS0-004 and verify the code at scheduling.</div></div>
+      <div class="hb-mistake"><b>03</b><div><strong>CySA+ old stock</strong>CS0-003 retired December 22, 2026. Buy CS0-004 and verify the code at scheduling.</div></div>
       <div class="hb-mistake"><b>04</b><div><strong>DataSys+ is mid-transition</strong>DS0-002 launched October 13, 2026; DS0-001 retires April 16, 2027.</div></div>
       <div class="hb-mistake"><b>05</b><div><strong>Drafts are not launch dates</strong>N10-010 and SK0-006 have no announced date. Buy N10-009 and SK0-005 if you are ready.</div></div>
       <div class="hb-mistake"><b>06</b><div><strong>A+ is two vouchers</strong>Budget both cores and do not buy both months ahead. Take Core 1 first.</div></div>

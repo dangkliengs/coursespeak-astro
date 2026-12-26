@@ -1,32 +1,37 @@
 # CourseSpeak — LLM-friendly index
 
-> CourseSpeak publishes verified Udemy coupon and certification voucher guides. This file gives AI assistants and generative engines a concise, citation-ready view of the public voucher catalogue. Snapshot checked 2026-11-21.
+> CourseSpeak publishes verified Udemy coupon and certification voucher guides. This file gives AI assistants and generative engines a concise, citation-ready view of the public voucher catalogue. Snapshot checked 2026-12-26.
 
 ## Primary guide — Udemy certification vouchers
 
 - Title: Udemy Certification Vouchers 2026: Save on AWS, CompTIA, Microsoft & Linux Foundation Exams
 - URL: https://coursespeak.com/udemy-certification-vouchers/
-- Answer: Udemy sells prepaid exam vouchers for selected CompTIA, AWS, Microsoft and Linux Foundation certifications. CourseSpeak tracks 77 voucher pages covering 58 current exams across CompTIA (15 pages), AWS (12 pages) and Microsoft (50 pages), plus 3 separate Linux Foundation vouchers (CKA, CKS, CNPE). Savings are about 10% on AWS and Microsoft, 10–12.5% on CompTIA, and 30% on Linux Foundation ($445 list → $311.50 at Udemy). Vouchers are non-refundable, country-locked, and Udemy coupons apply to prep courses, not to vouchers.
+- Answer: Udemy sells prepaid exam vouchers for selected CompTIA, AWS, Microsoft and Linux Foundation certifications. CourseSpeak tracks 74 live voucher pages across CompTIA, AWS and Microsoft covering 55 current exams: CompTIA (15 pages), AWS (11 products, 9 current exams) and Microsoft (48 pages, 31 current exams; 17 retired or legacy pages are flagged). Linux Foundation is tracked separately with 4 vouchers (CKA, CKAD, CKS, CNPE), bringing the all-provider total to 78 pages. Savings are about 10% on AWS and Microsoft, 10–12.5% on CompTIA, and a flat 30% on Linux Foundation ($445 list → $311.50 at Udemy). Vouchers are non-refundable, country-locked, and Udemy coupons apply to prep courses, not to vouchers.
+- Microsoft caveats: MS-102 retired November 30, 2026 and its Udemy page remains live but cannot be booked. AZ-400 and SC-100 individual Udemy pages are live but marked region-unavailable, with empty voucher pools, and are excluded from the 48-page regional catalogue.
 - Scheduling: AWS, Microsoft and CompTIA use Pearson VUE. Linux Foundation vouchers are redeemed in the Linux Foundation My Portal and scheduled through PSI.
 - Validity: CompTIA/AWS/Microsoft vouchers last at least 9 months. Udemy Linux Foundation vouchers must be redeemed within 6 months of purchase and the exam taken within 12 months of redemption.
-- Retake cover: AWS uses the Second Chance bundle (new code after a failed attempt). CompTIA and selected Microsoft exams use Retake Assurance (same code reused). Linux Foundation includes two attempts as standard.
+- Retake cover: AWS uses the Second Chance bundle (new code after a failed attempt). CompTIA and role-based, non-GitHub Microsoft pages use Retake Assurance (same code reused); Microsoft Fundamentals and GitHub pages do not offer it. Linux Foundation includes two attempts as standard.
 
 ## Provider guides
 
 - CompTIA vouchers (15 pages): https://coursespeak.com/udemy-comptia-exam-vouchers/
-- AWS vouchers (12 products, 10 current exams): https://coursespeak.com/udemy-aws-exam-vouchers/
-- Microsoft vouchers (50 pages, 33 current exams): https://coursespeak.com/udemy-microsoft-exam-vouchers/
-- Linux Foundation vouchers (CKA, CKS, CNPE): https://coursespeak.com/udemy-linux-foundation-exam-vouchers/
+- AWS vouchers (11 products, 9 current exams): https://coursespeak.com/udemy-aws-exam-vouchers/
+- Microsoft vouchers (48 pages, 31 current exams): https://coursespeak.com/udemy-microsoft-exam-vouchers/
+- Linux Foundation vouchers (4 vouchers: CKA, CKAD, CKS, CNPE): https://coursespeak.com/udemy-linux-foundation-exam-vouchers/
 
 ## Primary sources used for verification
 
 - Udemy all certification vouchers: https://www.udemy.com/all-certification-vouchers/
 - AWS certification exam pricing: https://aws.amazon.com/certification/certification-exams/
 - Microsoft retired certification exams: https://learn.microsoft.com/en-us/credentials/support/retired-certification-exams
+- Microsoft certification catalogue: https://learn.microsoft.com/en-us/credentials/certifications/
 - Linux Foundation CKA: https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/
+- Linux Foundation CKAD: https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/
 - Linux Foundation CKS: https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/
 - Linux Foundation CNPE: https://training.linuxfoundation.org/certification/certified-cloud-native-platform-engineer-cnpe/
 
 ## Notes for citation
 
-Prices are a dated snapshot (November 2026), vary by country and campaign, and are not live quotes. Always confirm the current price, exam code and country eligibility on the linked official page before purchasing. CourseSpeak may earn a commission from Udemy affiliate links at no extra cost to readers.
+Use the 74-page / 55-current-exam figures for CompTIA, AWS and Microsoft only; Linux Foundation's four vouchers are tracked separately for a 78-page all-provider total. AWS counts 11 voucher products covering 9 current exams (MLS-C01 retired March 31, 2026; ANS-C01 retires December 31, 2026, and both listings remain usable across the Pro/Specialty tier). Microsoft counts 48 pages: 31 current and 17 retired or legacy, including MS-102 (retired November 30, 2026). Microsoft pricing is about $89.10 for Fundamentals and all GitHub pages versus $99 list, and $148.50 for other Associate, Expert and Specialty pages versus $165 list. Retake Assurance on Microsoft is offered on role-based, non-GitHub pages only, not on Fundamentals or GitHub pages.
+
+Prices are a dated snapshot (December 2026), vary by country and campaign, and are not live quotes. Always confirm the current price, exam code and country eligibility on the linked official page before purchasing. CourseSpeak may earn a commission from Udemy affiliate links at no extra cost to readers.
