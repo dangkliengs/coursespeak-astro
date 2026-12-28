@@ -914,7 +914,8 @@
     "image": "https://img-c.udemycdn.com/user/200_H/20825450_b356_6.jpg"
   },
   "aleksa-tamburkovski": {
-    "image": "https://img-c.udemycdn.com/user/200_H/54119954_f33a_5.jpg"
+    "image": "https://img-c.udemycdn.com/user/200_H/54119954_f33a_5.jpg",
+    "about": "Hi! I am Aleksa. I am a Cybersecurity and Ethical Hacking professional with over 7 years of hands-on experience in penetration testing, security assessments, and real world attack simulation. My work focuses on identifying security weaknesses, reducing risk, and helping organizations strengthen their defensive posture against modern cyber threats.\n\nI am a Co-Founder and Lead Penetration Tester at Bedem Security, where I work with organizations to assess infrastructure, applications, and networks, and to improve their overall security maturity. Through both consulting and research-driven testing, I have contributed to the identification of vulnerabilities across a range of environments, including web applications, networks, and enterprise systems.\n\nAs an instructor, my goal is to make cybersecurity practical, structured, and accessible, bridging the gap between theory and real world application. My courses emphasize hands-on skills, attacker mindset, and defensive strategies that reflect how security challenges actually appear in modern organizations.\n\nCybersecurity is a rapidly evolving discipline that requires continuous learning, adaptability, and disciplined execution. Emerging technologies, including artificial intelligence, are increasingly influencing how modern security challenges are addressed. My teaching approach reflects this evolution by focusing on strong security fundamentals alongside practical, real-world techniques, preparing learners to protect systems, data, and people."
   },
   "code-star-academy": {
     "image": "https://img-c.udemycdn.com/user/200_H/17308906_e099_19.jpg"
@@ -1242,5 +1243,13 @@
   "kurt-lowe": {
     "image": "https://img-c.udemycdn.com/user/200_H/161843936_8104_3.jpg",
     "about": "Hello, my name is Kurt Lowe, and I'm 21. I have been developing on Roblox Studio for around 7 years. Like you, I started with no previous experience and no idea of what to do. I'm looking to speed you through the learning stage as efficiently as possible to get you to publish your own games in no time."
+  },
+  "michael-biocchi": {
+    "image": "https://img-c.udemycdn.com/user/200_H/13726530_80a1_3.jpg",
+    "about": "Dr. Michael Biocchi has his PhD, Masters of Science, as well as his Bachelor of Computer Science. Dr. Biocchi is a Certified Information Systems Security Professional (CISSP) and teaches university courses on a variety of Computer Science topics.\n\nSecurity and Privacy is a major concern, especially with using today's technologies. Many workplaces are adopting new technologies and policies but are not taking into account the security and privacy concerns that may arise. Dr. Biocchi is looking to expand the knowledge and correct the misconceptions people have about internet security and privacy.\n\nHe has also written a book titled \"A Brief Guide to Business Continuity and Disaster Recovery Plans\" to go along with the Udemy course under the same name. You can order his book from Amazon as well as his fictional crime novels (Criminal, PhD, The List of 11, and more)"
+  },
+  "kyle-mulka": {
+    "image": "https://img-c.udemycdn.com/user/200_H/229883198_bfa1_10.jpg",
+    "about": "Hi! My name is Kyle Mulka and I'm a Microsoft Excel Instructor - I run @Excel_with_Kyle on TikTok and @excelwithkyle23 on Facebook, and I currently have over 500,000 followers that watch my Excel tutorials. I wanted to bring my Excel knowledge to you in a full-length comprehensive course!\n\n\n\nI've been working as a Data Analyst for over 6 years, and I'm passionate about Excel and always learning the newest tools that are available and figuring out the most efficient solutions to problems.\n\n\n\nIn addition to Excel, I work with SQL, Python, Tableau, PowerBI, and AWS as well.\n\n\n\nMy teaching style is using concrete, real-world examples with hands-on practice because I believe that is the best way to learn"
   }
 }
