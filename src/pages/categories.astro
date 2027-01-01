@@ -2,6 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import { CATEGORY_ICONS } from "../lib/categories";
 import { readDeals } from "../lib/store";
+import { buildTopicSlugMap, slugifyTopic } from "../lib/topics";
 
 function normName(raw?: string | null) {
   if (!raw) return undefined;
@@ -63,7 +64,42 @@ const list = listRaw.map((c) => {
   return { ...c, slug, description };
 });
 
-// FAQ data for categories page
+// Topic slugs (same dedup map the topic pages are generated with) so the
+// subcategory links under each category point at the real topic pages.
+const topicSlugMap = buildTopicSlugMap(
+  [...new Set(deals.map((d) => normName(d.subcategory)).filter((s): s is string => !!s))]
+);
+const totalTopics = topicSlugMap.size;
+const topCategoryTopTopic = list[0]
+  ? Array.from(list[0].subs.entries()).sort((a, b) => b[1] - a[1])[0]
+  : undefined;
+
+// Trending: categories with the most new coupons in the last 7 days —
+// rolling window from today, so the strip goes quiet instead of freezing
+// on stale dates when the catalogue stops updating.
+const nowTs = Date.now();
+const windowStart = nowTs - 7 * 24 * 60 * 60 * 1000;
+const recentCatMap = new Map<string, { name: string; slug: string; count: number }>();
+for (const d of deals) {
+  const cat = normName(d.category);
+  if (!cat || !d.createdAt) continue;
+  const ts = new Date(d.createdAt).getTime();
+  if (Number.isNaN(ts) || ts < windowStart) continue;
+  const key = cat.toLowerCase();
+  const entry = recentCatMap.get(key) ?? { name: cat, slug: slugifyCategory(cat), count: 0 };
+  entry.count += 1;
+  recentCatMap.set(key, entry);
+}
+const trendingCategories = [...recentCatMap.values()].sort((a, b) => b.count - a.count).slice(0, 6);
+const trendingCatTotal = [...recentCatMap.values()].reduce((n, t) => n + t.count, 0);
+const fmtShortDate = (ts: number) =>
+  new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Jakarta' });
+const trendingWindowLabel = `${fmtShortDate(windowStart)} – ${fmtShortDate(nowTs)}`;
+
+const totalCategories = list.length;
+const totalCourses = deals.length;
+
+// FAQ data for categories page (declared after the totals it references)
 const faqs = [
   {
     q: "Are all courses in each category really free?",
@@ -71,11 +107,11 @@ const faqs = [
   },
   {
     q: "How often are categories updated?",
-    a: "New courses are added to categories daily as we source and verify fresh Udemy coupons. Each category page shows only deals with currently active coupons."
+    a: "New courses are added to categories daily as we source and verify fresh Udemy coupons. Each category page lists the courses we track for that subject, and every deal shows its coupon price, discount, and expiry or last-checked date so you can confirm validity before enrolling."
   },
   {
     q: "Can I browse subcategories?",
-    a: "Yes — each category page includes subcategory filters so you can narrow down results. For example, within Development you can filter by Web Development, Mobile Development, Game Development, and more."
+    a: `Yes — topics are the subcategories inside each category. On this page, each category shows its largest topics as links; open a topic page to browse only that skill instead of the whole category. For example, ${list[0]?.name ?? 'Development'} includes ${topCategoryTopTopic?.[0] ?? 'its largest topic'}.`
   },
   {
     q: "Which categories have the most courses?",
@@ -83,20 +119,24 @@ const faqs = [
   },
   {
     q: "Do category pages include all Udemy courses?",
-    a: "Category pages show only courses with currently active verified coupons. This ensures you only see deals that actually work. We remove expired coupons daily to maintain quality."
+    a: "No — category pages show the Udemy courses with coupons we currently track in that subject, not the entire Udemy catalogue. We check coupons daily and remove or replace expired ones, and the Udemy checkout is always the final confirmation that a price is still free."
   },
   {
     q: "Can I filter categories by language?",
-    a: "Yes! You can filter courses by language within each category. We support English, Spanish, Portuguese, French, German, Japanese, Chinese, and many other languages, making learning accessible globally."
+    a: `CourseSpeak tracks Udemy courses in many languages, and each deal shows its course language when Udemy provides it. Language coverage varies by category and topic, so use the site search with a language keyword (for example "Python Spanish") to find courses in your preferred language.`
+  },
+  {
+    q: "What is the difference between a category and a topic?",
+    a: `Categories are broad subject areas such as Development or IT & Software, while topics are specific skills inside a category. CourseSpeak currently tracks ${totalCategories} categories and ${totalTopics} topics. Browse categories to explore a field, or open a topic page when you know the exact skill you want.`
   }
 ];
 
-const totalCategories = list.length;
-const totalCourses = deals.length;
-
 // Proper interpolated values for structured data
-const pageTitle = `Online Course Categories — ${totalCourses}+ Free Udemy Coupons | CourseSpeak`;
-const pageDescription = `Explore ${totalCategories} course categories with ${totalCourses}+ verified Udemy coupons. Python, web development, data science, AI, design, business & more — updated daily.`;
+const nowCat = new Date();
+const catMonth = nowCat.toLocaleDateString('en-US', { month: 'long' });
+const catYear = nowCat.toLocaleDateString('en-US', { year: 'numeric' });
+const pageTitle = `Udemy Course Categories — Free Coupons ${catMonth} ${catYear} | CourseSpeak`;
+const pageDescription = `Browse ${totalCategories} Udemy course categories — ${list.slice(0, 3).map((c) => c.name).join(", ")} and more, with ${totalCourses.toLocaleString()} verified coupons updated daily.`;
 
 // Build structured data with real interpolated values (not template strings)
 const structuredData = {
@@ -170,79 +210,45 @@ const structuredData = {
     <div>
 
       <!-- ── Hero ── -->
-      <section
-        aria-labelledby="categories-hero-heading"
-        style="padding: 4rem 1rem 3rem; text-align: center; position: relative; overflow: hidden;"
-      >
-        <!-- Decorative blobs (aria-hidden) -->
-        <div aria-hidden="true" style="position:absolute;top:20%;left:10%;width:300px;height:300px;background:var(--brand);filter:blur(120px);opacity:.08;border-radius:50%;pointer-events:none;"></div>
-        <div aria-hidden="true" style="position:absolute;bottom:10%;right:10%;width:250px;height:250px;background:hsl(0,84%,60%);filter:blur(100px);opacity:.08;border-radius:50%;pointer-events:none;"></div>
-
-        <div class="container" style="position:relative;z-index:1;">
-
-          <!-- Badge -->
-          <div aria-hidden="true" style="display:inline-flex;align-items:center;gap:.5rem;background:var(--brand-soft,rgba(168,85,247,.12));padding:.5rem 1rem;border-radius:9999px;margin-bottom:1.5rem;font-size:.875rem;color:var(--brand);font-weight:600;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            Browse All Categories
-          </div>
-
-          <!--
-            H1: keyword-rich, uses real interpolated numbers.
-            Avoid duplicate of page <title> — complementary phrasing.
-          -->
-          <h1
-            id="categories-hero-heading"
-            style="font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.1;margin:0 auto 1.5rem;max-width:900px;color:var(--text);"
-          >
-            {totalCategories}+ Course Categories —
-            <span style="background:linear-gradient(135deg,var(--brand),hsl(35,90%,68%));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
-              Find Free Udemy Coupons
-            </span>
-            by Topic
-          </h1>
-
-          <!-- Unique intro paragraph — important for E-E-A-T & topic relevance -->
-          <p style="font-size:clamp(1rem,2.5vw,1.2rem);color:var(--muted);max-width:680px;margin:0 auto 2.5rem;line-height:1.7;">
-            CourseSpeak organizes <strong style="color:var(--text);">{totalCourses}+ verified Udemy coupons</strong> across {totalCategories} learning categories — from programming and data science to design and business. Browse by topic to find discounted courses in your field, updated daily.
+      <section class="ct-hero" aria-labelledby="categories-hero-heading">
+        <div class="container ct-hero-inner">
+          <p class="ct-eyebrow">Course taxonomy</p>
+          <h1 id="categories-hero-heading">Browse Udemy Coupons <span>by Category</span></h1>
+          <p class="ct-sub">Subject areas built from our verified Udemy coupons — <strong>open any category</strong> to browse its courses, or follow its top topics to narrow down to one skill.</p>
+          <p class="ct-stats">
+            <strong>{totalCategories}</strong> categories · <strong>{totalCourses.toLocaleString()}</strong> coupons · updated daily
           </p>
-
-          <!-- Stats row -->
-          <ul role="list" aria-label="Site statistics" style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;list-style:none;padding:0;margin:0;">
-            {[
-              { value: `${totalCategories}+`, label: "Categories" },
-              { value: `${totalCourses}+`, label: "Udemy Courses" },
-              { value: "100%", label: "Verified Coupons" },
-              { value: "Daily", label: "Fresh Updates" },
-            ].map(({ value, label }) => (
-              <li style="background:var(--card,var(--border));padding:1rem 2rem;border-radius:12px;border:1px solid var(--border,#2d3748);display:flex;flex-direction:column;align-items:center;min-width:130px;">
-                <strong style="color:var(--brand);font-size:1.5rem;line-height:1;">{value}</strong>
-                <span style="color:var(--muted);font-size:.85rem;margin-top:.35rem;">{label}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
+      {trendingCategories.length > 0 && (
+        <section class="ct-trend-wrap" aria-labelledby="ct-trend-heading">
+          <div class="container">
+            <div class="ct-trend-head">
+              <h2 id="ct-trend-heading" class="ct-h2-sm">Trending categories</h2>
+              <span class="ct-trend-note">{trendingCatTotal.toLocaleString()} new coupons · {trendingWindowLabel}</span>
+            </div>
+            <div class="ct-trend-row">
+              {trendingCategories.map((t) => (
+                <a href={`/categories/${t.slug}`} title={`Browse ${t.name} courses with Udemy coupons`} class="ct-trend-pill">
+                  <span>{t.name}</span>
+                  <span class="ct-trend-count">+{t.count} new</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <!-- ── Categories Grid ── -->
-      <section
-        aria-labelledby="categories-grid-heading"
-        style="padding:4rem 1rem;background:var(--bg);"
-      >
-        <div class="container" style="max-width:1400px;">
-          <div style="text-align:center;margin-bottom:3rem;">
-            <h2
-              id="categories-grid-heading"
-              style="font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;color:var(--text);margin-bottom:.75rem;"
-            >
-              Browse All {totalCategories} Categories
-            </h2>
-            <!--
-              Unique descriptive paragraph under H2 — helps Google understand
-              the page's topical depth and gives each section a distinct role.
-            -->
-            <p style="color:var(--muted);font-size:1rem;max-width:580px;margin:0 auto;line-height:1.65;">
-              Each category links to a dedicated page listing all available Udemy coupons in that topic. Subcategories are shown below each card to help you narrow down your search.
-            </p>
+      <section aria-label="All Udemy course categories" style="padding:2.5rem 1rem 3rem;">
+        <div class="container">
+          <div class="ct-sec-head">
+            <div>
+              <h2>Browse All {totalCategories} Categories</h2>
+              <p>Each category links to a page listing its tracked Udemy coupons. The topics under each category link straight to that skill's page.</p>
+            </div>
+            <a href="/deals" class="ct-head-link">All deals →</a>
           </div>
 
           {list.length === 0 ? (
@@ -252,144 +258,46 @@ const structuredData = {
               <a href="/deals" style="padding:.875rem 1.75rem;background:var(--brand);color:#fff;text-decoration:none;border-radius:10px;font-weight:600;">Browse All Deals</a>
             </div>
           ) : (
-            <div class="adv-cards">
-              {list.map((c) => (
-                <a href={`/categories/${c.slug}`}
-                   title={`Browse ${c.count} ${c.name} courses with Udemy coupons`}
-                   class="adv-card">
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
-                    <div style={{ width: "44px", height: "44px", borderRadius: "10px",
-                        background: "linear-gradient(135deg,var(--brand),#C5A028)",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        color: "#1a1814", flexShrink: 0 }}
-                         set:html={CATEGORY_ICONS[c.slug] || `<span style="font-weight:800;font-size:1rem;">${c.name.charAt(0).toUpperCase()}</span>`}>
+            <div class="ct-grid">
+              {list.map((c) => {
+                const topSubs = Array.from(c.subs.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+                return (
+                  <article class="ct-tile">
+                    <span class="ct-ico" aria-hidden="true"
+                          set:html={CATEGORY_ICONS[c.slug] || `<span class="ct-initial">${c.name.charAt(0).toUpperCase()}</span>`} />
+                    <div class="ct-body">
+                      <h3 class="ct-name"><a href={`/categories/${c.slug}`} title={`Browse ${c.count.toLocaleString()} ${c.name} courses with Udemy coupons`}>{c.name}</a></h3>
+                      <span class="ct-count">{c.count.toLocaleString()} coupons</span>
+                      <p class="ct-desc">{c.description}</p>
+                      {topSubs.length > 0 && (
+                        <div class="ct-subs">
+                          <span class="ct-subs-label">Popular topics</span>
+                          {topSubs.map(([sub, count]) => (
+                            <a class="ct-sub" href={`/topics/${topicSlugMap.get(sub) ?? slugifyTopic(sub)}`} title={`Browse ${count} ${sub} courses with Udemy coupons`}>{sub}</a>
+                          ))}
+                          {c.subs.size > topSubs.length && (
+                            <a class="ct-sub ct-sub-more" href={`/topics#tp-cat-${c.slug}`} title={`Browse all ${c.subs.size} ${c.name} topics with Udemy coupons`}>+{c.subs.size - topSubs.length} more topics</a>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "var(--text)", lineHeight: 1.2 }}>{c.name}</h3>
-                      <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--brand)", fontWeight: 600 }}>{c.count} coupons</p>
-                    </div>
-                  </div>
-                  <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.55, margin: "0 0 12px" }}>
-                    {c.description}
-                  </p>
-                  {c.subs.size > 0 && (
-                    <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-                      {Array.from(c.subs.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([sub]) => (
-                        <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "999px",
-                            fontSize: "0.7rem", background: "var(--bg-secondary)",
-                            border: "1px solid var(--border)", color: "var(--text-secondary)", fontWeight: 500 }}>{sub}</span>
-                      ))}
-                      {c.subs.size > 3 && <span style={{ fontSize: "0.7rem", color: "var(--muted)", padding: "2px 4px" }}>+{c.subs.size - 3}</span>}
-                    </div>
-                  )}
-                </a>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
       </section>
 
-      <!-- ── ABOUT COURSE CATEGORIES — SEO Content ── -->
-      <section style="padding:4rem 1rem;background:var(--card);">
-        <div class="container" style="max-width:1400px;">
-          <div style="text-align:center;margin-bottom:3rem;">
-            <h2 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--text);margin-bottom:.75rem;">
-              About Course Categories
-            </h2>
-            <p style="color:var(--muted);font-size:1rem;max-width:700px;margin:0 auto;line-height:1.6;">
-              Everything you need to know about browsing and using course categories to find the perfect Udemy coupons for your learning goals
-            </p>
-          </div>
-
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;">
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--brand)">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                </svg>
-                What Are Course Categories?
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                CourseSpeak organizes Udemy courses into {totalCategories} distinct categories based on subject matter. Each category contains courses with verified coupons, making it easy to find discounted courses in your specific area of interest. From programming to design, business to personal development, our categories cover all major learning topics.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(120,70%,45%)">
-                  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-                </svg>
-                How to Browse Categories
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Simply click on any category card to view all available courses with coupons in that topic. Each category page shows course count, subcategories for filtering, and detailed descriptions. You can further filter by language, rating, and price to find exactly what you need. All coupons are verified and updated daily.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(210,100%,60%)">
-                  <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
-                </svg>
-                Subcategory Filtering
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Each category includes subcategories for more precise filtering. For example, the Development category includes Web Development, Mobile Development, Game Development, and more. This granular organization helps you find courses that match your exact learning needs without browsing through irrelevant content.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(35,90%,68%)">
-                  <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/>
-                </svg>
-                Global Category Access
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Our course categories work globally, serving learners in the US, UK, India, Canada, Australia, Germany, France, Brazil, Japan, and 150+ other countries. All categories support multiple languages including English, Spanish, Portuguese, French, German, Japanese, Chinese, and more. Find courses in your preferred language and region.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(280,70%,60%)">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                </svg>
-                Verified Coupons Only
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Every course listed in our categories has a verified, working coupon. Our team manually checks each coupon daily to ensure it provides the advertised discount. Expired or invalid coupons are immediately removed, so you can trust that every deal you see is legitimate and ready to use.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(200,70%,60%)">
-                  <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
-                </svg>
-                Popular Categories
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                The most popular categories on CourseSpeak are {list.slice(0, 3).map(c => c.name).join(", ")}. These categories reflect the most in-demand skills in today's job market. Whether you want to learn programming, data science, digital marketing, or business management, our popular categories have the most courses and coupons available.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── AFFILIATE DISCLOSURE ── -->
-      <section style="padding:2.5rem 1rem;background:var(--bg);">
-        <div class="container" style="max-width:1400px;">
-          <div style="max-width:720px;margin:0 auto;text-align:center;">
-            <p style="color:var(--muted);font-size:0.9rem;line-height:1.7;margin:0 0 0.5rem;">
-              <svg style="vertical-align:-2px;margin-right:6px;" width="14" height="14" viewBox="0 0 24 24" fill="var(--brand)" aria-hidden="true">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0 2h-2v2h2v-2z"/>
-              </svg>
-              <strong style="color:var(--text);">Affiliate Disclosure:</strong> CourseSpeak is an affiliate marketing platform. We earn small commissions from qualifying purchases made through our links. This helps us maintain and improve CourseSpeak at no cost to you. Our affiliate relationships do not influence which courses we recommend.
-            </p>
-            <a href="/affiliate-disclosure" style="color:var(--brand);text-decoration:underline;font-size:0.85rem;font-weight:600;">
-              Read Full Disclosure
-            </a>
+      <!-- ── HOW CATEGORIES WORK ── -->
+      <section style="padding:4rem 1rem;background:var(--card);" aria-labelledby="ct-how-heading">
+        <div class="container">
+          <div class="ct-how">
+            <h2 id="ct-how-heading">How CourseSpeak's Categories Work</h2>
+            <p>Every category page lists the Udemy courses with verified coupons we track for that subject. Coupons are checked daily — when one expires it is removed or replaced — and every deal shows its coupon price, discount, and expiry or last-checked date, so Udemy checkout is always the final confirmation.</p>
+            {list[0] && topCategoryTopTopic && (
+              <p>Categories are broad subject areas such as {list[0].name}; <a href="/topics">topics</a> are the specific skills inside them. {list[0].name} includes <a href={`/topics/${topicSlugMap.get(topCategoryTopTopic[0]) ?? slugifyTopic(topCategoryTopTopic[0])}`}>{topCategoryTopTopic[0]}</a> — open its topic page to browse only that skill instead of the whole category.</p>
+            )}
           </div>
         </div>
       </section>
@@ -423,21 +331,24 @@ const structuredData = {
         </div>
       </section>
 
-      <!-- ── What You Can Learn ── -->
-      <section
-        aria-labelledby="learning-paths-heading"
-        style="padding:4rem 1rem;background:linear-gradient(135deg,#080b12,#0f1420);"
-      >
-        <div class="container" style="max-width:1400px;text-align:center;">
-          <h2
-            id="learning-paths-heading"
-            style="font-size:clamp(1.5rem,3.5vw,2rem);font-weight:800;color:var(--text);margin-bottom:.75rem;"
-          >
-            How CourseSpeak's Categories Work
-          </h2>
-          <p style="color:var(--muted);font-size:1rem;line-height:1.7;max-width:700px;margin:0 auto 2.5rem;">
-            Every category page on CourseSpeak lists real Udemy courses with verified discount coupons. Coupons are checked daily — when a coupon expires, it's removed or replaced. You can filter by subcategory to find exactly the skill you're looking for, whether it's Python for beginners, advanced Kubernetes, or UX design fundamentals.
-          </p>
+      <!-- ── EXPLORE MORE HUBS ── -->
+      <section style="padding:0 1rem 4rem;" aria-labelledby="ct-hubs-heading">
+        <div class="container">
+          <h2 id="ct-hubs-heading" class="ct-h2-left">Explore more ways to browse</h2>
+          <div class="ct-hub-grid">
+            <a class="ct-hub" href="/topics">
+              <span class="ct-hub-name">Browse by Topic</span>
+              <span class="ct-hub-desc">{totalTopics} specific skills inside each category — jump straight to one subject.</span>
+            </a>
+            <a class="ct-hub" href="/instructors">
+              <span class="ct-hub-name">Top Instructors</span>
+              <span class="ct-hub-desc">Follow instructors sharing the most active verified coupons.</span>
+            </a>
+            <a class="ct-hub" href="/popular">
+              <span class="ct-hub-name">Most Popular Courses</span>
+              <span class="ct-hub-desc">Highest-rated, most-enrolled Udemy courses with live coupons.</span>
+            </a>
+          </div>
         </div>
       </section>
 
@@ -465,6 +376,7 @@ const structuredData = {
                 Request a Category
               </a>
             </div>
+            <p class="ct-disclosure"><strong style="color:var(--text);">Affiliate Disclosure:</strong> CourseSpeak is an affiliate marketing platform. We earn small commissions from qualifying purchases made through our links, at no cost to you, and our affiliate relationships do not influence which courses we recommend. <a href="/affiliate-disclosure">Read full disclosure</a>.</p>
           </div>
         </div>
       </section>
@@ -474,5 +386,94 @@ const structuredData = {
 
   <style>
     .container { max-width: 1400px; margin: 0 auto; }
+
+    /* ── Hero: compact taxonomy intro (same pattern as /topics) ── */
+    .ct-hero { position: relative; overflow: hidden; padding: 3.5rem 1rem 2.25rem; text-align: center; }
+    .ct-hero::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 60% 55% at 15% -5%, rgba(212,167,55,.24), transparent 62%),
+        radial-gradient(ellipse 50% 45% at 92% 108%, rgba(232,197,71,.15), transparent 68%);
+    }
+    .ct-hero-inner { position: relative; z-index: 1; }
+    .ct-eyebrow { display: inline-block; margin: 0 0 1rem; padding: .35rem .9rem; border-radius: 999px; background: rgba(212,167,55,.12); border: 1px solid rgba(212,167,55,.3); color: var(--brand); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .ct-hero h1 { margin: 0 auto; font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; color: var(--text); }
+    .ct-hero h1 span { background: linear-gradient(135deg, var(--brand), hsl(35, 90%, 68%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .ct-sub { margin: 1rem auto 0; max-width: 640px; color: var(--muted); line-height: 1.65; }
+    .ct-sub strong { color: var(--text); }
+    .ct-stats { margin: 1.35rem 0 0; color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .ct-stats strong { color: var(--brand); font-weight: 800; }
+
+    /* ── Hero entrance: one subtle rise on load, then completely still.
+       Pure CSS (transform/opacity only), no JS, no looping animation. ── */
+
+    .ct-eyebrow { animation: ct-rise .45s ease both; }
+    .ct-eyebrow::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); margin-right: .5rem; vertical-align: 1px; }
+    .ct-hero h1 { animation: ct-rise .5s .05s ease both; text-wrap: balance; }
+    .ct-sub { animation: ct-rise .5s .1s ease both; text-wrap: balance; }
+    .ct-stats { animation: ct-rise .5s .15s ease both; }
+    @keyframes ct-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .ct-eyebrow, .ct-hero h1, .ct-sub, .ct-stats { animation: none !important; }
+    }
+
+    /* ── Trending categories strip ── */
+    .ct-trend-wrap { padding: 0 1rem 2rem; }
+    .ct-trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem; }
+    .ct-h2-sm { margin: 0; font-size: clamp(1.25rem, 2.5vw, 1.6rem); font-weight: 800; color: var(--text); }
+    .ct-trend-note { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+    .ct-trend-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .ct-trend-pill { display: inline-flex; align-items: baseline; gap: .4rem; max-width: 100%; padding: .5rem .85rem; border: 1px solid rgba(212,167,55,.35); border-radius: 12px; background: var(--brand-soft); color: var(--text); text-decoration: none; font-size: .88rem; font-weight: 700; }
+    .ct-trend-pill:hover { border-color: var(--brand); }
+    .ct-trend-count { color: var(--brand); font-size: .75rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* ── Section head + slim category tiles ── */
+    .ct-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .ct-sec-head h2 { margin: 0 0 .4rem; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); }
+    .ct-sec-head p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.6; max-width: 560px; }
+    .ct-head-link { color: var(--brand); font-weight: 700; font-size: .88rem; text-decoration: none; white-space: nowrap; }
+    .ct-head-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ct-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+    @media (max-width: 1000px) { .ct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .ct-grid { grid-template-columns: 1fr; } }
+    .ct-tile { position: relative; display: flex; gap: .9rem; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.1rem 1.2rem; transition: transform .2s ease, border-color .2s ease; }
+    .ct-tile:hover { transform: translateY(-3px); border-color: var(--brand); }
+    .ct-ico { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(135deg, var(--brand), #C5A028); color: #1a1814; }
+    .ct-ico svg { display: block; }
+    .ct-initial { font-weight: 800; font-size: 1rem; }
+    .ct-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .ct-name { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.25; }
+    .ct-name a { color: var(--text); text-decoration: none; }
+    .ct-name a::after { content: ''; position: absolute; inset: 0; }
+    .ct-name a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+    .ct-tile:hover .ct-name, .ct-tile:hover .ct-name a { color: var(--brand); }
+    .ct-count { font-size: .8rem; color: var(--brand); font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .15rem; }
+    .ct-desc { margin: .35rem 0 0; font-size: .85rem; color: var(--muted); line-height: 1.55; }
+    .ct-subs { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+    .ct-subs-label { flex-basis: 100%; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .ct-sub { position: relative; z-index: 1; padding: .28rem .65rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--muted); font-size: .72rem; font-weight: 600; text-decoration: none; }
+    .ct-sub:hover { border-color: var(--brand); color: var(--brand); }
+    .ct-sub-more { border: 1px dashed rgba(212,167,55,.55); color: var(--brand); font-weight: 700; }
+    .ct-sub-more:hover { border-style: solid; }
+
+    /* ── How categories work ── */
+    .ct-how { max-width: 760px; }
+    .ct-how h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .75rem; }
+    .ct-how p { color: var(--muted); line-height: 1.7; margin: 0 0 1rem; }
+    .ct-how p:last-child { margin-bottom: 0; }
+    .ct-how a { color: var(--brand); font-weight: 600; }
+
+    /* ── Related hub tiles (no decorative arrows) ── */
+    .ct-h2-left { font-size: clamp(1.4rem, 2.5vw, 1.8rem); font-weight: 800; color: var(--text); margin: 0 0 1.25rem; }
+    .ct-hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 760px) { .ct-hub-grid { grid-template-columns: 1fr; } }
+    .ct-hub { display: flex; flex-direction: column; gap: .35rem; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; text-decoration: none; transition: transform .2s ease, border-color .2s ease; }
+    .ct-hub:hover { transform: translateY(-3px); border-color: var(--brand); }
+    .ct-hub-name { font-size: .98rem; font-weight: 800; color: var(--text); }
+    .ct-hub:hover .ct-hub-name { color: var(--brand); }
+    .ct-hub-desc { color: var(--muted); font-size: .85rem; line-height: 1.55; }
+
+    .ct-disclosure { margin: 2rem auto 0; max-width: 640px; color: var(--muted); font-size: .78rem; line-height: 1.6; }
+    .ct-disclosure a { color: var(--brand); font-weight: 600; }
   </style>
 </Layout>

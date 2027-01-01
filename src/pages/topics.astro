@@ -1,6 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { readDeals } from "../lib/store";
+import { buildTopicSlugMap } from "../lib/topics";
+import { slugifyCategory } from "../lib/utils";
 
 const decodeHtml = (str: string) =>
   str.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -30,25 +32,40 @@ allDeals.forEach(deal => {
   if (deal.subcategory) deal.subcategory = decodeHtml(deal.subcategory);
 });
 
-// Build topic data with counts and parent category
-const topicMap = new Map<string, { name: string; count: number; category: string }>();
+// Build topic data with counts and parent category. A topic can span several
+// categories in the raw data, so the parent is its dominant category (most
+// deals), not whichever deal happened to be read last.
+const topicMap = new Map<string, { name: string; count: number; catVotes: Map<string, number> }>();
 for (const deal of allDeals) {
   const sub = normName(deal.subcategory);
   if (!sub) continue;
   const key = sub.toLowerCase();
   if (!topicMap.has(key)) {
-    topicMap.set(key, { name: sub, count: 0, category: normName(deal.category) || 'Other' });
+    topicMap.set(key, { name: sub, count: 0, catVotes: new Map() });
   }
   const bucket = topicMap.get(key)!;
   bucket.count += 1;
   const cat = normName(deal.category);
-  if (cat) bucket.category = cat;
+  if (cat) bucket.catVotes.set(cat, (bucket.catVotes.get(cat) ?? 0) + 1);
 }
 
-const topicsData = Array.from(topicMap.values()).sort((a, b) => b.count - a.count);
+const topicsData = Array.from(topicMap.values())
+  .map((t) => ({
+    name: t.name,
+    count: t.count,
+    category: [...t.catVotes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Other',
+  }))
+  .sort((a, b) => b.count - a.count);
 
 const totalTopics = topicsData.length;
 const totalCourses = allDeals.length;
+const totalCategories = new Set(topicsData.map((t) => t.category)).size;
+
+// Same slug map (incl. dedup) the topic pages are generated with, built in
+// deal order like the detail pages — the hub's old local slugify skipped dedup.
+const topicSlugMap = buildTopicSlugMap(
+  [...new Set(allDeals.map((d) => normName(d.subcategory)).filter((s): s is string => !!s))]
+);
 
 const CATEGORY_COLORS: Record<string, string> = {
   development: "#3B82F6",
@@ -72,6 +89,57 @@ function getCategoryColor(category: string): string {
   const slug = category.toLowerCase().replace(/&/g, " and ").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-");
   return CATEGORY_COLORS[slug] || "#6B7280";
 }
+
+// Directory groups (comidoc-style): one cell per category, topics inside kept
+// in global count order; top 6 visible, the rest behind a <details> expander
+// so every topic stays linked from the hub without a wall of cards.
+const topicsByCategory = [...new Set(topicsData.map((t) => t.category))]
+  .map((category) => {
+    const topics = topicsData.filter((t) => t.category === category);
+    return {
+      category,
+      slug: slugifyCategory(category),
+      color: getCategoryColor(category),
+      topics,
+      coupons: topics.reduce((n, t) => n + t.count, 0),
+      visible: topics.slice(0, 6),
+      rest: topics.slice(6),
+    };
+  })
+  .sort((a, b) => b.coupons - a.coupons);
+
+// Trending: topics with the most new coupons in the last 7 days — rolling
+// window from today, so the strip goes quiet instead of freezing on stale
+// dates when the catalogue stops updating.
+const nowTs = Date.now();
+const windowStart = nowTs - 7 * 24 * 60 * 60 * 1000;
+const recentMap = new Map<string, { name: string; count: number }>();
+for (const d of allDeals) {
+  const sub = normName(d.subcategory);
+  if (!sub || !d.createdAt) continue;
+  const ts = new Date(d.createdAt).getTime();
+  if (Number.isNaN(ts) || ts < windowStart) continue;
+  const key = sub.toLowerCase();
+  const entry = recentMap.get(key) ?? { name: sub, count: 0 };
+  entry.count += 1;
+  recentMap.set(key, entry);
+}
+const trendingTopics = [...recentMap.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+const trendingTotal = [...recentMap.values()].reduce((n, t) => n + t.count, 0);
+const fmtShortDate = (ts: number) =>
+  new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Jakarta' });
+const trendingWindowLabel = `${fmtShortDate(windowStart)} – ${fmtShortDate(nowTs)}`;
+// Case-insensitive slug lookup for trending names (their casing may differ
+// from the first-seen name the slug map was built from).
+const topicSlugByLower = new Map([...topicSlugMap.entries()].map(([n, s]) => [n.toLowerCase(), s]));
+
+// Title/meta aligned with the by-category directory: keyword first, actual
+// top topics in the description, month/year freshness like the homepage.
+const nowTopic = new Date();
+const topicMonth = nowTopic.toLocaleDateString('en-US', { month: 'long' });
+const topicYear = nowTopic.toLocaleDateString('en-US', { year: 'numeric' });
+const pageTitle = `Udemy Course Topics by Category — Free Coupons ${topicMonth} ${topicYear} | CourseSpeak`;
+const pageDescription = `Browse ${totalTopics} Udemy topics grouped by category — ${topicsData.slice(0, 3).map((t) => t.name).join(', ')} and more. Verified 100% off coupons updated daily.`;
 
 const faqs = [
   {
@@ -97,6 +165,14 @@ const faqs = [
   {
     q: "Can I learn a complete skill by browsing one topic?",
     a: "Yes — each topic page contains courses from beginner to advanced levels. You can start with fundamentals and progress through intermediate and advanced courses, all within the same subject area."
+  },
+  {
+    q: "Which Udemy topic has the most free coupons right now?",
+    a: `${topicsData[0]?.name ?? 'IT Certifications'} currently leads with ${topicsData[0]?.count ?? 0} verified coupon courses${topicsData[0]?.category && topicsData[0].category !== 'Other' ? ` under ${topicsData[0].category}` : ''}. Counts change daily as new coupons are added and expired ones are removed — open the topic page to see its current courses.`
+  },
+  {
+    q: "What is the difference between a topic and a category?",
+    a: `Categories are broad subject areas such as Development or IT & Software, while topics are specific skills inside a category — for example, Web Development inside Development. Browse categories to explore a field, or jump straight to a topic when you know the exact skill you want. CourseSpeak currently tracks ${totalCategories} categories and ${totalTopics} topics.`
   }
 ];
 
@@ -116,8 +192,8 @@ const structuredData = {
       "@type": "CollectionPage",
       "@id": "https://coursespeak.com/topics",
       "url": "https://coursespeak.com/topics",
-      "name": `${totalTopics} Udemy Course Topics — Free Coupons & Deals | CourseSpeak`,
-      "description": `Browse ${totalTopics} specialized Udemy course topics covering Python, web development, data science, AI, cybersecurity, and more. Find verified 100% off coupons updated daily.`,
+      "name": pageTitle,
+      "description": pageDescription,
       "isPartOf": { "@id": "https://coursespeak.com" },
       "breadcrumb": { "@id": "https://coursespeak.com/topics#breadcrumb" },
       "dateModified": new Date().toISOString().split("T")[0],
@@ -127,14 +203,14 @@ const structuredData = {
         "name": "Udemy Course Topics on CourseSpeak",
         "description": `${totalTopics} topics with ${totalCourses}+ verified coupon deals`,
         "numberOfItems": totalTopics,
-        "itemListElement": topicsData.slice(0, 30).map((t, i) => ({
+        "itemListElement": topicsData.map((t, i) => ({
           "@type": "ListItem",
           "position": i + 1,
           "item": {
             "@type": "Thing",
             "name": `${t.name} Courses on Udemy`,
             "description": `Browse ${t.count} ${t.name} courses with verified Udemy coupons and discounts.`,
-            "url": `https://coursespeak.com/topics/${slugifyTopic(t.name)}`
+            "url": `https://coursespeak.com/topics/${topicSlugMap.get(t.name) ?? slugifyTopic(t.name)}`
           }
         }))
       }
@@ -152,7 +228,7 @@ const structuredData = {
 };
 ---
 
-<Layout title={`${totalTopics} Udemy Course Topics — Free Coupons & Deals | CourseSpeak`} description={`Browse ${totalTopics} specialized Udemy course topics covering Python, web development, data science, AI, cybersecurity, and more. Find verified 100% off coupons updated daily.`}>
+<Layout title={pageTitle} description={pageDescription}>
 
   <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
@@ -160,68 +236,47 @@ const structuredData = {
     <div>
 
       <!-- ── Hero ── -->
-      <section
-        aria-labelledby="topics-hero-heading"
-        style="padding: 4rem 1rem 3rem; text-align: center; position: relative; overflow: hidden;"
-      >
-        <div aria-hidden="true" style="position:absolute;top:20%;left:10%;width:300px;height:300px;background:var(--brand);filter:blur(120px);opacity:.08;border-radius:50%;pointer-events:none;"></div>
-        <div aria-hidden="true" style="position:absolute;bottom:10%;right:10%;width:250px;height:250px;background:hsl(0,84%,60%);filter:blur(100px);opacity:.08;border-radius:50%;pointer-events:none;"></div>
-
-        <div class="container" style="position:relative;z-index:1;">
-          <div aria-hidden="true" style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(212,167,55,0.12);padding:.5rem 1rem;border-radius:9999px;margin-bottom:1.5rem;font-size:.875rem;color:var(--brand);font-weight:600;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            Browse All Topics
-          </div>
-
-          <h1
-            id="topics-hero-heading"
-            style="font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.1;margin:0 auto 1.5rem;max-width:900px;color:var(--text);"
-          >
-            {totalTopics}+ Learning Topics —
-            <span style="background:linear-gradient(135deg,var(--brand),hsl(35,90%,68%));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
-              Find Free Udemy Coupons
-            </span>
-            by Subject
+      <section class="tp-hero" aria-labelledby="topics-hero-heading">
+        <div class="container tp-hero-inner">
+          <p class="tp-eyebrow">Course taxonomy</p>
+          <h1 id="topics-hero-heading">
+            Browse Udemy Coupons <span>by Topic</span>
           </h1>
-
-          <p style="font-size:clamp(1rem,2.5vw,1.2rem);color:var(--muted);max-width:680px;margin:0 auto 2.5rem;line-height:1.7;">
-            CourseSpeak organizes <strong style="color:var(--text);">{totalCourses}+ verified Udemy coupons</strong> across {totalTopics} specialized learning topics — from Python and React to data science and cybersecurity. Browse by topic to find discounted courses in your field, updated daily.
+          <p class="tp-sub">
+            Topics built from the subcategories of our verified Udemy coupons — <strong>open any topic</strong> to see its courses and current coupon availability, updated daily.
           </p>
-
-          <ul role="list" aria-label="Site statistics" style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;list-style:none;padding:0;margin:0;">
-            {[
-              { value: `${totalTopics}+`, label: "Topics" },
-              { value: `${totalCourses}+`, label: "Udemy Courses" },
-              { value: "100%", label: "Verified Coupons" },
-              { value: "Daily", label: "Fresh Updates" },
-            ].map(({ value, label }) => (
-              <li style="background:var(--card);padding:1rem 2rem;border-radius:12px;border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;min-width:130px;">
-                <strong style="color:var(--brand);font-size:1.5rem;line-height:1;">{value}</strong>
-                <span style="color:var(--muted);font-size:.85rem;margin-top:.35rem;">{label}</span>
-              </li>
-            ))}
-          </ul>
+          <p class="tp-stats" aria-label="Site statistics">
+            <strong>{totalTopics}</strong> topics · <strong>{totalCategories}</strong> categories · <strong>{totalCourses.toLocaleString()}</strong> coupons
+          </p>
         </div>
       </section>
 
-      <!-- ── Topics Grid ── -->
-      <section
-        aria-labelledby="topics-grid-heading"
-        style="padding:4rem 1rem;background:var(--bg);"
-      >
-        <div class="container" style="max-width:1400px;">
-          <div style="text-align:center;margin-bottom:3rem;">
-            <h2
-              id="topics-grid-heading"
-              style="font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;color:var(--text);margin-bottom:.75rem;"
-            >
-              Browse All {totalTopics} Topics
-            </h2>
-            <p style="color:var(--muted);font-size:1rem;max-width:580px;margin:0 auto;line-height:1.65;">
-              Each topic links to a dedicated page listing all available Udemy coupons in that subject. Courses are grouped by subcategory, sorted by rating, and verified daily.
-            </p>
-          </div>
-
+      <!-- ── Topics directory, grouped by parent category ── -->
+      <section aria-label="All Udemy course topics by category" style="padding:1rem 1rem 4rem;">
+        <div class="container">
+          {topicsByCategory.length > 0 && (
+            <nav class="tp-jump" aria-label="Jump to a category">
+              {topicsByCategory.map((g) => (
+                <a class="tp-chip" href={`#tp-cat-${g.slug}`}>{g.category}</a>
+              ))}
+            </nav>
+          )}
+          {trendingTopics.length > 0 && (
+            <div class="tp-trend">
+              <div class="tp-trend-head">
+                <h2 class="tp-h2-sm">Trending topics</h2>
+                <span class="tp-trend-note">{trendingTotal.toLocaleString()} new coupons · {trendingWindowLabel}</span>
+              </div>
+              <div class="tp-trend-row">
+                {trendingTopics.map((t) => (
+                  <a href={`/topics/${topicSlugByLower.get(t.name.toLowerCase()) ?? slugifyTopic(t.name)}`} title={`Browse ${t.name} courses with Udemy coupons`} class="tp-trend-pill">
+                    <span>{t.name}</span>
+                    <span class="tp-trend-count">+{t.count} new</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
           {topicsData.length === 0 ? (
             <div style="text-align:center;padding:3rem;background:var(--card);border-radius:16px;border:1px solid var(--border);">
               <h3 style="color:var(--text);margin-bottom:1rem;">No topics found</h3>
@@ -229,115 +284,128 @@ const structuredData = {
               <a href="/deals" style="padding:.875rem 1.75rem;background:var(--brand);color:#fff;text-decoration:none;border-radius:10px;font-weight:600;">Browse All Deals</a>
             </div>
           ) : (
-            <div class="adv-cards">
-              {topicsData.map((t) => {
-                const slug = slugifyTopic(t.name);
-                const catColor = getCategoryColor(t.category);
-                return (
-                  <a href={`/topics/${slug}`}
-                     title={`Browse ${t.count} ${t.name} courses with Udemy coupons`}
-                     class="adv-card">
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
-                      <div style={{ width: "44px", height: "44px", borderRadius: "10px",
-                          background: "linear-gradient(135deg,var(--brand),#C5A028)",
-                          display: "flex", alignItems: "center", justifyContent: "center",
-                          color: "#1a1814", flexShrink: 0 }}>
-                        <span style="font-weight:800;font-size:1rem;">{t.name.charAt(0).toUpperCase()}</span>
-                      </div>
-                      <div>
-                        <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "var(--text)", lineHeight: 1.2 }}>{t.name}</h3>
-                        <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--brand)", fontWeight: 600 }}>{t.count} course{t.count !== 1 ? 's' : ''}</p>
-                      </div>
-                    </div>
-                    <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.55, margin: "0 0 12px" }}>
-                      {t.name} courses covering fundamentals to advanced skills with hands-on projects and expert instruction. Find verified Udemy coupons and discounts.
-                    </p>
-                    <span style={{ display: "inline-block", padding: "2px 10px", borderRadius: "999px",
-                        fontSize: "0.7rem", fontWeight: 700, color: catColor,
-                        background: "var(--card)", border: `1px solid ${catColor}` }}>
-                      {t.category}
-                    </span>
-                  </a>
-                );
-              })}
+            <>
+            <div class="tp-filterbar">
+              <label class="tp-filter-label" for="tp-filter">Filter topics</label>
+              <input id="tp-filter" class="tp-filter-input" type="search" placeholder={`Search ${totalTopics} topics…`} autocomplete="off" aria-controls="tp-grid" />
+              <span id="tp-filter-count" class="tp-filter-count" aria-live="polite"></span>
+              <button id="tp-filter-reset" class="tp-filter-reset" type="button" hidden>Reset</button>
             </div>
+            <p id="tp-noresult" class="tp-noresult" hidden>No topics match your search. Try a shorter keyword or use the category jump bar above.</p>
+            <div class="tp-grid" id="tp-grid">
+              {topicsByCategory.map((g) => (
+                <section class="tp-cell" id={`tp-cat-${g.slug}`} aria-label={`${g.category} topics`}>
+                  <div class="tp-cell-head">
+                    <span class="tp-dot" style={{ background: g.color }} aria-hidden="true" />
+                    <h2 class="tp-cat-name">{g.category}</h2>
+                    <span class="tp-cat-count">{g.topics.length} topics</span>
+                  </div>
+                  <p class="tp-cat-meta">{g.coupons.toLocaleString()} coupons</p>
+                  <ul class="tp-rows">
+                    {g.visible.map((t) => (
+                      <li>
+                        <a href={`/topics/${topicSlugMap.get(t.name) ?? slugifyTopic(t.name)}`} title={`Browse ${t.count} ${t.name} courses with Udemy coupons`} class="tp-row">
+                          <span class="tp-row-name">{t.name}</span>
+                          <span class="tp-row-count">{t.count} coupon{t.count !== 1 ? 's' : ''}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  {g.rest.length > 0 && (
+                    <details class="tp-more">
+                      <summary>+{g.rest.length} more topics</summary>
+                      <ul class="tp-rows">
+                        {g.rest.map((t) => (
+                          <li>
+                            <a href={`/topics/${topicSlugMap.get(t.name) ?? slugifyTopic(t.name)}`} title={`Browse ${t.count} ${t.name} courses with Udemy coupons`} class="tp-row">
+                              <span class="tp-row-name">{t.name}</span>
+                              <span class="tp-row-count">{t.count} coupon{t.count !== 1 ? 's' : ''}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {g.category !== 'Other' && (
+                    <a href={`/categories/${g.slug}`} class="tp-all">All {g.category} coupons →</a>
+                  )}
+                </section>
+              ))}
+            </div>
+            </>
           )}
         </div>
       </section>
 
-      <!-- ── ABOUT TOPICS ── -->
-      <section style="padding:4rem 1rem;background:var(--card);">
-        <div class="container" style="max-width:1400px;">
-          <div style="text-align:center;margin-bottom:3rem;">
-            <h2 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--text);margin-bottom:.75rem;">
-              About Course Topics
-            </h2>
-            <p style="color:var(--muted);font-size:1rem;max-width:700px;margin:0 auto;line-height:1.6;">
-              Everything you need to know about browsing and using topic pages to find the perfect Udemy coupons for your learning goals
-            </p>
+      <!-- ── HOW TOPICS WORK — data-driven blocks ── -->
+      <section style="padding:4rem 1rem;background:var(--card);" aria-labelledby="tp-about-heading">
+        <div class="container">
+          <div class="tp-sec-head">
+            <h2 id="tp-about-heading">Topics vs Categories: What's the Difference?</h2>
+            <p>Categories are broad subject areas; topics are specific skills inside them. Start with a <a href="/categories">category</a> to explore a field, or jump straight to a <a href={`/topics/${topicSlugMap.get(topicsData[0]?.name ?? '') ?? slugifyTopic(topicsData[0]?.name ?? 'topics')}`}>topic</a> when you already know the skill you want — every topic page lists verified coupons for that exact subject.</p>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;">
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--brand)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                What Are Course Topics?
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                CourseSpeak organizes Udemy courses into {totalTopics} specialized topics based on subcategories. Each topic contains courses with verified coupons, making it easy to find discounted courses in your specific area of interest. From Python programming to UX design, our topics cover all major learning subjects.
-              </p>
-            </div>
+          {topicsByCategory.length > 0 && (
+            <>
+              <div class="tp-table-wrap">
+                <table class="tp-table">
+                  <caption class="tp-sr">Differences between Udemy course categories and topics on CourseSpeak</caption>
+                  <thead>
+                    <tr><th scope="col"></th><th scope="col">Category</th><th scope="col">Topic</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Scope</th>
+                      <td>Broad subject area — e.g. {topicsByCategory[0].category}</td>
+                      <td>Specific skill — e.g. {topicsData[0].name}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Page URL</th>
+                      <td><a href={`/categories/${topicsByCategory[0].slug}`}>/categories/{topicsByCategory[0].slug}</a></td>
+                      <td><a href={`/topics/${topicSlugMap.get(topicsData[0].name) ?? slugifyTopic(topicsData[0].name)}`}>/topics/{topicSlugMap.get(topicsData[0].name) ?? slugifyTopic(topicsData[0].name)}</a></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Contains</th>
+                      <td><span class="tp-num">{topicsByCategory[0].coupons.toLocaleString()}</span> coupons across <span class="tp-num">{topicsByCategory[0].topics.length}</span> topics</td>
+                      <td><span class="tp-num">{topicsData[0].count.toLocaleString()}</span> coupons for this exact subject</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Start here when</th>
+                      <td>You are exploring a field and comparing skills</td>
+                      <td>You know the exact skill you want to learn</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(120,70%,45%)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                How to Browse Topics
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Simply click on any topic card to view all available courses with coupons in that subject. Each topic page shows course count, ratings, and detailed descriptions. All coupons are verified and updated daily, ensuring you only see working deals.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(210,100%,60%)"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-                Topic Organization
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Each topic is organized under its parent category. For example, React is listed under Development, and Financial Modeling is under Business. This hierarchical organization helps you discover related topics and build comprehensive learning paths.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(35,90%,68%)"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
-                Global Topic Access
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Our course topics serve learners worldwide, supporting multiple languages including English, Spanish, Portuguese, French, German, Japanese, Chinese, and more. Find courses in your preferred language across all topics.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(280,70%,60%)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                Verified Coupons Only
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                Every course listed in our topics has a verified, working coupon. Our team manually checks each coupon daily to ensure it provides the advertised discount. Expired or invalid coupons are immediately removed, so you can trust every deal you see.
-              </p>
-            </div>
-
-            <div style="background:var(--bg);padding:2rem;border-radius:12px;border:1px solid var(--border);">
-              <h3 style="font-size:1.25rem;font-weight:700;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="hsl(200,70%,60%)"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
-                Popular Topics
-              </h3>
-              <p style="color:var(--muted);line-height:1.7;margin:0;">
-                The most popular topics on CourseSpeak are {topicsData.slice(0, 5).map(t => t.name).join(", ")}. These topics reflect the most in-demand skills in today's job market and have the most courses and coupons available.
-              </p>
-            </div>
-          </div>
+              <h3 class="tp-h3">Topics by the numbers</h3>
+              <div class="tp-table-wrap">
+                <table class="tp-table">
+                  <caption class="tp-sr">CourseSpeak topics and coupons per category, with each category's largest topic</caption>
+                  <thead>
+                    <tr><th scope="col">Category</th><th scope="col">Topics</th><th scope="col">Coupons</th><th scope="col">Most coupons</th></tr>
+                  </thead>
+                  <tbody>
+                    {topicsByCategory.map((g) => (
+                      <tr>
+                        <th scope="row">
+                          {g.category !== 'Other'
+                            ? <a href={`/categories/${g.slug}`}>{g.category}</a>
+                            : g.category}
+                        </th>
+                        <td class="tp-num">{g.topics.length}</td>
+                        <td class="tp-num">{g.coupons.toLocaleString()}</td>
+                        <td>
+                          <a href={`/topics/${topicSlugMap.get(g.topics[0].name) ?? slugifyTopic(g.topics[0].name)}`}>{g.topics[0].name}</a>
+                          <span class="tp-num tp-muted"> ({g.topics[0].count.toLocaleString()})</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -366,6 +434,27 @@ const structuredData = {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- ── EXPLORE MORE HUBS ── -->
+      <section style="padding:0 1rem 4rem;" aria-labelledby="tp-hubs-heading">
+        <div class="container">
+          <h2 id="tp-hubs-heading" class="tp-h2-left">Explore more ways to browse</h2>
+          <div class="tp-hub-grid">
+            <a class="tp-hub" href="/categories">
+              <span class="tp-hub-name">Browse by Category</span>
+              <span class="tp-hub-desc">{totalCategories} subject areas — start broad, then narrow down to a topic.</span>
+            </a>
+            <a class="tp-hub" href="/instructors">
+              <span class="tp-hub-name">Top Instructors</span>
+              <span class="tp-hub-desc">Follow instructors sharing the most active verified coupons.</span>
+            </a>
+            <a class="tp-hub" href="/popular">
+              <span class="tp-hub-name">Most Popular Courses</span>
+              <span class="tp-hub-desc">Highest-rated, most-enrolled Udemy courses with live coupons.</span>
+            </a>
           </div>
         </div>
       </section>
@@ -403,5 +492,156 @@ const structuredData = {
 
   <style>
     .container { max-width: 1400px; margin: 0 auto; }
+
+    /* ── Hero: compact taxonomy intro ── */
+    .tp-hero { position: relative; overflow: hidden; padding: 3.5rem 1rem 2.25rem; text-align: center; }
+    .tp-hero::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 60% 55% at 15% -5%, rgba(212,167,55,.24), transparent 62%),
+        radial-gradient(ellipse 50% 45% at 92% 108%, rgba(232,197,71,.15), transparent 68%);
+    }
+    .tp-hero-inner { position: relative; z-index: 1; }
+    .tp-eyebrow { display: inline-block; margin: 0 0 1rem; padding: .35rem .9rem; border-radius: 999px; background: rgba(212,167,55,.12); border: 1px solid rgba(212,167,55,.3); color: var(--brand); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .tp-hero h1 { margin: 0 auto; font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; color: var(--text); }
+    .tp-hero h1 span { background: linear-gradient(135deg, var(--brand), hsl(35, 90%, 68%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .tp-sub { margin: 1rem auto 0; max-width: 640px; color: var(--muted); line-height: 1.65; }
+    .tp-sub strong { color: var(--text); }
+    .tp-stats { margin: 1.35rem 0 0; color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .tp-stats strong { color: var(--brand); font-weight: 800; }
+
+    /* ── Hero entrance: one subtle rise on load, then completely still.
+       Pure CSS (transform/opacity only), no JS, no looping animation. ── */
+
+    .tp-eyebrow { animation: tp-rise .45s ease both; }
+    .tp-eyebrow::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); margin-right: .5rem; vertical-align: 1px; }
+    .tp-hero h1 { animation: tp-rise .5s .05s ease both; text-wrap: balance; }
+    .tp-sub { animation: tp-rise .5s .1s ease both; text-wrap: balance; }
+    .tp-stats { animation: tp-rise .5s .15s ease both; }
+    @keyframes tp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .tp-eyebrow, .tp-hero h1, .tp-sub, .tp-stats { animation: none !important; }
+    }
+
+    /* ── Directory: one cell per category ── */
+    .tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+    @media (max-width: 1100px) { .tp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .tp-grid { grid-template-columns: 1fr; } }
+    .tp-cell { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem 1.35rem 1.1rem; height: 100%; }
+    .tp-cell-head { display: flex; align-items: center; gap: .55rem; }
+    .tp-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .tp-cat-name { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); line-height: 1.3; }
+    .tp-cat-count { margin-left: auto; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tp-cat-meta { margin: .3rem 0 .7rem 1.55rem; color: var(--brand); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tp-rows { list-style: none; margin: 0; padding: 0; }
+    .tp-rows li + li { border-top: 1px dotted var(--border); }
+    .tp-row { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: .5rem .1rem; text-decoration: none; }
+    .tp-row-name { min-width: 0; color: var(--text); font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+    .tp-row:hover .tp-row-name { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+    .tp-row-count { flex-shrink: 0; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .tp-more summary { cursor: pointer; list-style: none; padding: .55rem .1rem .2rem; color: var(--brand); font-size: .83rem; font-weight: 700; }
+    .tp-more summary::-webkit-details-marker { display: none; }
+    .tp-more summary::after { content: ' ▾'; transition: transform .2s ease; display: inline-block; }
+    .tp-more[open] summary::after { transform: rotate(180deg); }
+    .tp-more summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+    .tp-all { margin-top: auto; padding-top: .85rem; color: var(--brand); font-size: .85rem; font-weight: 700; text-decoration: none; }
+    .tp-all:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .tp-cell { scroll-margin-top: 150px; }
+
+    /* ── Sticky category jump chips ── */
+    .tp-jump { position: sticky; top: 76px; z-index: 30; display: flex; gap: .5rem; overflow-x: auto; padding: .6rem .1rem; margin-bottom: 1.25rem; background: var(--bg); scrollbar-width: none; }
+    .tp-jump::-webkit-scrollbar { display: none; }
+    .tp-chip { flex-shrink: 0; padding: .4rem .8rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--text); text-decoration: none; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+    .tp-chip:hover { border-color: var(--brand); color: var(--brand); }
+
+    /* ── Trending topics strip ── */
+    .tp-trend { margin-bottom: 2rem; }
+    .tp-trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem; }
+    .tp-h2-sm { margin: 0; font-size: clamp(1.25rem, 2.5vw, 1.6rem); font-weight: 800; color: var(--text); }
+    .tp-trend-note { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+    .tp-trend-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .tp-trend-pill { display: inline-flex; align-items: baseline; gap: .4rem; max-width: 100%; padding: .5rem .85rem; border: 1px solid rgba(212,167,55,.35); border-radius: 12px; background: var(--brand-soft); color: var(--text); text-decoration: none; font-size: .88rem; font-weight: 700; }
+    .tp-trend-pill:hover { border-color: var(--brand); }
+    .tp-trend-count { color: var(--brand); font-size: .75rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* ── Topic filter ── */
+    .tp-filterbar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .tp-filter-label { font-size: .85rem; font-weight: 700; color: var(--text); }
+    .tp-filter-input { flex: 1; min-width: 200px; max-width: 420px; padding: .6rem .9rem; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: .9rem; }
+    .tp-filter-input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+    .tp-filter-count { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+    .tp-filter-reset { padding: .45rem .85rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--brand); font-size: .82rem; font-weight: 700; cursor: pointer; }
+    .tp-filter-reset:hover { border-color: var(--brand); }
+    .tp-noresult { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+
+    /* ── Data tables (Topics vs Categories / by the numbers) ── */
+    .tp-sec-head { max-width: 760px; margin-bottom: 2rem; }
+    .tp-sec-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: var(--text); margin: 0 0 .75rem; }
+    .tp-sec-head p { color: var(--muted); line-height: 1.65; margin: 0; }
+    .tp-sec-head a { color: var(--brand); font-weight: 600; }
+    .tp-h2-left { font-size: clamp(1.4rem, 2.5vw, 1.8rem); font-weight: 800; color: var(--text); margin: 0 0 1.25rem; }
+    .tp-h3 { font-size: 1.15rem; font-weight: 800; color: var(--text); margin: 2rem 0 .9rem; }
+    .tp-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+    .tp-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: .9rem; }
+    .tp-table th, .tp-table td { padding: .8rem 1rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .tp-table tbody tr:last-child th, .tp-table tbody tr:last-child td { border-bottom: none; }
+    .tp-table thead th { background: rgba(212,167,55,.06); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--brand); }
+    .tp-table th[scope="row"] { color: var(--text); font-weight: 700; white-space: nowrap; }
+    .tp-table td { color: var(--muted); line-height: 1.55; }
+    .tp-table a { color: var(--brand); font-weight: 600; text-decoration: none; }
+    .tp-table a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .tp-num { font-variant-numeric: tabular-nums; }
+    .tp-muted { color: var(--muted); }
+    .tp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ── Related hub tiles ── */
+    .tp-hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 760px) { .tp-hub-grid { grid-template-columns: 1fr; } }
+    .tp-hub { display: flex; flex-direction: column; gap: .35rem; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; text-decoration: none; transition: transform .2s ease, border-color .2s ease; }
+    .tp-hub:hover { transform: translateY(-3px); border-color: var(--brand); }
+    .tp-hub-name { font-size: .98rem; font-weight: 800; color: var(--text); }
+    .tp-hub:hover .tp-hub-name { color: var(--brand); }
+    .tp-hub-desc { color: var(--muted); font-size: .85rem; line-height: 1.55; }
   </style>
+
+  <script>
+    // Topic filter: narrows the directory rows live, auto-expands the
+    // <details> groups while searching, and hides categories with no hits.
+    const tpInput = document.getElementById('tp-filter');
+    const tpReset = document.getElementById('tp-filter-reset');
+    const tpCount = document.getElementById('tp-filter-count');
+    const tpNoResult = document.getElementById('tp-noresult');
+    const tpCells = Array.from(document.querySelectorAll('.tp-cell'));
+    const tpDetails = Array.from(document.querySelectorAll('details.tp-more'));
+
+    function applyTpFilter(raw: string) {
+      const q = raw.trim().toLowerCase();
+      let visible = 0;
+      tpCells.forEach((cell) => {
+        let cellVisible = 0;
+        cell.querySelectorAll('.tp-rows li').forEach((li) => {
+          const el = li as HTMLElement;
+          const show = !q || (el.textContent || '').toLowerCase().includes(q);
+          el.style.display = show ? '' : 'none';
+          if (show) cellVisible += 1;
+        });
+        (cell as HTMLElement).style.display = !q || cellVisible > 0 ? '' : 'none';
+        visible += cellVisible;
+      });
+      tpDetails.forEach((d) => {
+        if (q) d.setAttribute('open', '');
+        else d.removeAttribute('open');
+      });
+      if (tpNoResult) tpNoResult.hidden = !(q && visible === 0);
+      if (tpReset) tpReset.hidden = !q;
+      if (tpCount) tpCount.textContent = q ? `${visible} match${visible === 1 ? '' : 'es'}` : '';
+    }
+
+    tpInput?.addEventListener('input', (e) => applyTpFilter((e.target as HTMLInputElement).value));
+    tpReset?.addEventListener('click', () => {
+      if (tpInput) (tpInput as HTMLInputElement).value = '';
+      applyTpFilter('');
+      tpInput?.focus();
+    });
+  </script>
 </Layout>

@@ -2,7 +2,8 @@
 import Layout from "../layouts/Layout.astro";
 import DealCard from "../components/DealCard.astro";
 import WideDealCard from "../components/WideDealCard.astro";
-import { parseInstructors } from "../lib/instructors";
+import { parseInstructors, createInstructorSlug } from "../lib/instructors";
+import { getInstructorImageByName } from "../lib/instructorProfiles";
 import AdSlot from "../components/AdSlot.astro";
 import { CATEGORY_ICONS } from "../lib/categories";
 import { readDeals, isDealAddedToday } from "../lib/store";
@@ -75,7 +76,37 @@ const allDeals     = await readDeals();
 const languageNames = [...new Set(allDeals.map((d) => d.language).filter(Boolean))].sort();
 const categoryCount = new Set(allDeals.map((d) => d.category).filter(Boolean)).size;
 // Active coupons = belum expired (bukan total semua deals).
-const activeCouponsCount = allDeals.filter((d) => !d.expiresAt || new Date(d.expiresAt).getTime() >= Date.now()).length;
+const activeDeals = allDeals.filter((d) => !d.expiresAt || new Date(d.expiresAt).getTime() >= Date.now());
+const activeCouponsCount = activeDeals.length;
+
+// Top instructors: preview of /instructors — grouped by instructor slug and
+// ranked by active verified coupons, students as tiebreaker, so an instructor
+// whose coupons all expired never leads the block.
+const instructorAgg = new Map<string, { name: string; slug: string; coupons: number; students: number }>();
+for (const d of activeDeals) {
+  for (const name of parseInstructors(d.instructor)) {
+    const slug = createInstructorSlug(name);
+    if (!slug) continue;
+    const entry = instructorAgg.get(slug) ?? { name, slug, coupons: 0, students: 0 };
+    entry.coupons += 1;
+    entry.students += typeof d.students === "number" ? d.students : 0;
+    instructorAgg.set(slug, entry);
+  }
+}
+const rankedInstructors = [...instructorAgg.values()]
+  .sort((a, b) => b.coupons - a.coupons || b.students - a.students);
+const instructorTotal = rankedInstructors.length;
+const topInstructors = await Promise.all(
+  rankedInstructors.slice(0, 8).map(async (i) => ({ ...i, img: await getInstructorImageByName(i.name) }))
+);
+function fmtStudents(n: number) {
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(n);
+}
+function instructorInitials(name: string) {
+  return name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+}
 
 // Topic chips: same slugs as /topics (HTML entities decoded the same way).
 const decodeHtml = (str: string) => str
@@ -750,17 +781,29 @@ const jsonLd = {
   @media (max-width: 1000px) { .hp-vouch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 560px) { .hp-vouch-grid { grid-template-columns: 1fr; } }
 
-  /* Popular topics: a quiet editorial index, not a pill/tag cloud */
-  .hp-topic-index { margin-top: 2.5rem; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem 1.75rem; text-align: left; }
-  .hp-topic-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-  .hp-topic-head h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text); }
-  .hp-topic-head p { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--muted); }
-  .hp-topic-head a { font-size: 0.85rem; font-weight: 600; color: var(--brand); text-decoration: none; }
-  .hp-topic-head a:hover { text-decoration: underline; }
-  .hp-topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 1.5rem; }
-  .hp-topic-link { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px dotted var(--border); color: var(--text); text-decoration: none; font-size: 0.88rem; }
-  .hp-topic-link:hover span:first-child { color: var(--brand); text-decoration: underline; }
-  .hp-topic-count { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  /* Categories: slim horizontal tiles — name + live count is enough signal
+     for a navigation hub; detail lives on the category page itself. */
+  .hp-cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+  .hp-cat-tile { display: flex; align-items: center; gap: .75rem; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: .8rem .95rem; text-decoration: none; min-height: 64px; transition: transform .2s ease, border-color .2s ease; }
+  .hp-cat-tile:hover { transform: translateY(-2px); border-color: var(--brand); }
+  .hp-cat-ico { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(135deg, var(--brand), #C5A028); color: #1a1814; }
+  .hp-cat-ico svg { display: block; }
+  .hp-cat-initial { font-weight: 800; font-size: 1rem; }
+  .hp-cat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+  .hp-cat-name { margin: 0; font-size: .95rem; font-weight: 700; color: var(--text); line-height: 1.25; }
+  .hp-cat-tile:hover .hp-cat-name { color: var(--brand); }
+  .hp-cat-count { font-size: .78rem; color: var(--brand); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) { .hp-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .hp-cat-grid { grid-template-columns: 1fr; } }
+
+  /* Popular topics: inline pills under the categories, not a second boxed index */
+  .hp-cat-topics-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 1.75rem 0 .8rem; }
+  .hp-cat-topics-head h3 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--text); }
+  .hp-topics-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .hp-topic-pill { display: inline-flex; align-items: baseline; gap: .35rem; max-width: 100%; padding: .42rem .8rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--text); text-decoration: none; font-size: .83rem; font-weight: 600; transition: border-color .2s ease, color .2s ease; }
+  .hp-topic-pill:hover { border-color: var(--brand); color: var(--brand); }
+  .hp-topic-pill-count { color: var(--muted); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 
   /* Guides: media cards */
   .hp-guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
@@ -809,6 +852,18 @@ const jsonLd = {
   .hp-proof-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(212,167,55,.12); border: 1px solid rgba(212,167,55,.3); color: var(--brand); }
   .hp-proof-points h3 { margin: 0 0 .15rem; font-size: .92rem; color: var(--text); }
   .hp-proof-points p { margin: 0; font-size: .82rem; color: var(--muted); line-height: 1.55; }
+
+  /* Top instructors: preview tiles linking straight to /instructor/[slug] */
+  .hp-ins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; margin-top: 1.75rem; }
+  .hp-ins-tile { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem 1rem; text-align: center; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: .35rem; transition: transform .2s, border-color .2s; }
+  .hp-ins-tile:hover { transform: translateY(-3px); border-color: var(--brand); }
+  .hp-ins-avatar { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: var(--brand-soft); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--brand); font-size: 1.15rem; }
+  .hp-ins-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hp-ins-name { font-size: .95rem; font-weight: 800; color: var(--text); line-height: 1.3; }
+  .hp-ins-tile:hover .hp-ins-name { color: var(--brand); }
+  .hp-ins-meta { font-size: .78rem; color: var(--muted); }
+  .hp-ins-meta b { color: var(--text); font-variant-numeric: tabular-nums; }
+  @media (max-width: 900px) { .hp-ins { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
   /* Latest coupons: 3 cards + one wide feature card */
   .hp-latest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
@@ -924,7 +979,7 @@ const jsonLd = {
 
       <h1>
         <span style="display:block">{`100% Off Udemy Coupons`}</span>
-        <span class="hero-gradient-text" style="display:block;font-size:clamp(2.5rem,6vw,4.5rem)">{`${currentMonth} ${currentYear}`}</span>
+        <span class="hero-gradient-text hero-accent hero-accent-once" style="display:block;font-size:clamp(2.5rem,6vw,4.5rem)">{`${currentMonth} ${currentYear}`}</span>
         <span style="display:block">Get Premium Udemy Courses for FREE</span>
       </h1>
 
@@ -1065,76 +1120,47 @@ const jsonLd = {
   </section>
 
   <!-- ══════════════════════════════════════════════════════════════════════
-       6. CATEGORIES — adv-cards style
+       6. CATEGORIES — slim tiles + topic pills (detail lives on hub pages)
        ══════════════════════════════════════════════════════════════════════ -->
   <section class="section" aria-label="Browse courses by category">
     <div class="container">
-      <div style={{ textAlign: "center", maxWidth: "600px", margin: "0 auto 2.5rem" }}>
-        <span class="section-title">Categories</span>
-        <h2 class="section-heading">Browse by <span style={{ color: "var(--brand)" }}>Category</span></h2>
-        <p style={{ color: "var(--text-secondary)", fontSize: "0.92rem", lineHeight: 1.6, margin: "0.5rem auto 0" }}>
-          Find verified Udemy coupons in your field — from AI and coding to design and cloud computing.
-        </p>
+      <div class="section-hd sx-head">
+        <div>
+          <p class="sx-eyebrow">Categories</p>
+          <h2 class="sx-h2">Browse by <span>Category</span></h2>
+          <p class="lg-sub">Find verified Udemy coupons in your field — from AI and coding to design and cloud computing.</p>
+        </div>
+        <a href="/categories" class="lg-link">All {categoryCount} categories →</a>
       </div>
 
       <nav aria-label="Course categories">
-        <div class="adv-cards">
+        <div class="hp-cat-grid">
           {topCategories.map((cat) => (
             <a href={`/categories/${cat.slug}`}
                title={`Browse ${cat.count} ${cat.name} courses with Udemy coupons`}
-               class="adv-card">
-              <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
-                <div style={{ width: "44px", height: "44px", borderRadius: "10px",
-                    background: "linear-gradient(135deg,var(--brand),#C5A028)",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    color: "#1a1814", flexShrink: 0 }}
-                     set:html={CATEGORY_ICONS[cat.slug] || `<span style="font-weight:800;font-size:1rem;">${cat.name.charAt(0).toUpperCase()}</span>`}>
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "var(--text)", lineHeight: 1.2 }}>{cat.name}</h3>
-                  <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--brand)", fontWeight: 600 }}>{cat.count} coupons</p>
-                </div>
-              </div>
-              <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.55, margin: "0 0 12px" }}>
-                {cat.description}
-              </p>
-              {cat.subs.size > 0 && (
-                <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-                  {Array.from(cat.subs.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([sub]) => (
-                    <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "999px",
-                        fontSize: "0.7rem", background: "var(--bg-secondary)",
-                        border: "1px solid var(--border)", color: "var(--text-secondary)", fontWeight: 500 }}>{sub}</span>
-                  ))}
-                  {cat.subs.size > 3 && <span style={{ fontSize: "0.7rem", color: "var(--muted)", padding: "2px 4px" }}>+{cat.subs.size - 3}</span>}
-                </div>
-              )}
+               class="hp-cat-tile">
+              <span class="hp-cat-ico" aria-hidden="true"
+                    set:html={CATEGORY_ICONS[cat.slug] || `<span class="hp-cat-initial">${cat.name.charAt(0).toUpperCase()}</span>`} />
+              <span class="hp-cat-text">
+                <h3 class="hp-cat-name">{cat.name}</h3>
+                <span class="hp-cat-count">{cat.count.toLocaleString()} coupons</span>
+              </span>
             </a>
           ))}
         </div>
       </nav>
 
-      <div class="hp-topic-index">
-        <div class="hp-topic-head">
-          <div>
-            <h3>Popular topics</h3>
-            <p>The topics with the most verified coupons right now.</p>
-          </div>
-          <a href="/topics">All topics →</a>
-        </div>
-        <div class="hp-topic-grid">
-          {topTopics.map((t) => (
-            <a href={`/topics/${t.slug}/`} class="hp-topic-link" title={`${t.count} ${t.name} courses with coupons`}>
-              <span>{t.name}</span>
-              <span class="hp-topic-count">{t.count}</span>
-            </a>
-          ))}
-        </div>
+      <div class="hp-cat-topics-head">
+        <h3>Popular topics</h3>
+        <a href="/topics" class="lg-link">All topics →</a>
       </div>
-
-      <div style={{ textAlign: "center", marginTop: "2rem" }}>
-        <a href="/categories" class="btn btn-ghost" style={{ borderRadius: "999px", padding: "0.75rem 2rem" }}>
-          View All Course Categories
-        </a>
+      <div class="hp-topics-row">
+        {topTopics.map((t) => (
+          <a href={`/topics/${t.slug}/`} class="hp-topic-pill" title={`${t.count} ${t.name} courses with coupons`}>
+            <span>{t.name}</span>
+            <span class="hp-topic-pill-count">· {t.count}</span>
+          </a>
+        ))}
       </div>
     </div>
   </section>
@@ -1226,6 +1252,32 @@ const jsonLd = {
     </div>
   </section>
 
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TOP INSTRUCTORS — preview of /instructors, ranked by active coupons
+       ══════════════════════════════════════════════════════════════════════ -->
+  {topInstructors.length > 0 && (
+  <section class="section-wrapper" aria-label="Top Udemy instructors with free coupons" id="instructors">
+    <div class="container">
+      <div class="section-hd sx-head">
+        <div>
+          <p class="sx-eyebrow">Most active coupons</p>
+          <h2 class="sx-h2">Top Udemy Instructors With <span>Free Coupons</span></h2>
+          <p class="lg-sub">The instructors giving back the most active verified coupons right now — ranked by live coupon deals, then student reach.</p>
+        </div>
+        <a href="/instructors" class="lg-link">All {instructorTotal} ranked instructors →</a>
+      </div>
+      <div class="hp-ins">
+        {topInstructors.map((i) => (
+          <a class="hp-ins-tile" href={`/instructor/${i.slug}`} title={`${i.name} — ${i.coupons} verified coupons`}>
+            <span class="hp-ins-avatar">{i.img ? <img src={i.img} alt={i.name} width="64" height="64" loading="lazy" decoding="async" /> : instructorInitials(i.name)}</span>
+            <span class="hp-ins-name">{i.name}</span>
+            <span class="hp-ins-meta"><b>{i.coupons}</b> coupons · <b>{fmtStudents(i.students)}</b> students</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+  )}
 
   <!-- Guides & buying advice -->
   <section class="section-wrapper" aria-label="Guides and buying advice" id="guides-section">

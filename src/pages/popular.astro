@@ -130,9 +130,9 @@ const jsonLd = {
 
   <section class="hp-pop-hero" aria-labelledby="pop-title">
     <div class="container">
-      <span class="hp-pop-eyebrow">Checked daily</span>
-      <h1 id="pop-title">Most Popular Udemy Courses <span>with Verified Coupons</span></h1>
-      <p>
+      <span class="hp-pop-eyebrow hero-rise">Checked daily</span>
+      <h1 id="pop-title" class="hero-rise" style="--d:.08s">Most Popular Udemy Courses <span class="hero-accent">with Verified Coupons</span></h1>
+      <p class="hero-rise" style="--d:.18s">
         Popular courses you can enroll in today with a working coupon. Ranked by Udemy's published enrollment
         figures, filtered to courses rated 4.5+, and checked daily — not by commission or guesswork.
       </p>
@@ -141,7 +141,7 @@ const jsonLd = {
         Scope: this ranking covers courses in CourseSpeak's coupon catalogue, not the full Udemy catalog of
         290,000+ courses. It is a shortlist of what you can claim right now, not an all-time platform ranking.
       </p>
-      <ul class="hp-pop-stats">
+      <ul class="hp-pop-stats hero-rise" style="--d:.28s">
         <li><strong>{popularCourses.length}</strong><span>Popular courses</span></li>
         <li><strong>{avgRating}</strong><span>Average rating</span></li>
         <li><strong>{formatStudents(totalStudents)}</strong><span>Students enrolled</span></li>

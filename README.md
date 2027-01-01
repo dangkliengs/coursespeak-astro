@@ -1,4 +1,4 @@
-# CourseSpeak — 100% OFF Udemy Coupons & Free Courses 2026
+# CourseSpeak — 100% OFF Udemy Coupons & Free Courses 2027
 
 > ## ⚠️ ALL RIGHTS RESERVED — NOT AN OPEN-SOURCE TEMPLATE
 >
@@ -11,12 +11,12 @@
 [![Live Site](https://img.shields.io/badge/CourseSpeak.com-100%25_Free_Udemy_Courses-4F46E5?style=for-the-badge&logo=udemy&logoColor=white)](https://coursespeak.com)
 [![Free Coupons](https://img.shields.io/badge/1.5K%2B_Verified_Coupons-100%25_OFF-10B981?style=for-the-badge)](https://coursespeak.com/deals)
 [![Categories](https://img.shields.io/badge/12_Categories-Browse_Free_Courses-F59E0B?style=for-the-badge)](https://coursespeak.com/categories)
-[![Topics](https://img.shields.io/badge/409%2B_Topics-Browse_by_Skill-6366F1?style=for-the-badge)](https://coursespeak.com/topics)
+[![Topics](https://img.shields.io/badge/426%2B_Topics-Browse_by_Skill-6366F1?style=for-the-badge)](https://coursespeak.com/topics)
 [![Instructors](https://img.shields.io/badge/471%2B_Instructors-Top_Rated-EF4444?style=for-the-badge)](https://coursespeak.com/instructors)
 [![Daily Blog](https://img.shields.io/badge/Daily_Coupon_Blog-Updated_Every_Day-6366F1?style=for-the-badge)](https://coursespeak.com/blog)
 [![Admin](https://img.shields.io/badge/Admin_Dashboard-Full_CRUD_Built_In-6D28D9?style=for-the-badge)](https://coursespeak.com)
 
-CourseSpeak.com is a high-performance Udemy coupon platform trusted by learners worldwide. Built with Astro 7.5, React, and Tailwind CSS — featuring a full admin dashboard, sub-second load times, and 1.5k verified free Udemy coupons across 12 categories and 409+ topics, updated daily. Featured in the Official Astro Showcase March 2026.
+CourseSpeak.com is a high-performance Udemy coupon platform trusted by learners worldwide. Built with Astro 7.5, React, and Tailwind CSS — featuring a full admin dashboard, sub-second load times, and 1.5k verified free Udemy coupons across 12 categories and 426+ topics, updated daily. Featured in the Official Astro Showcase March 2026.
 
 Get free Udemy courses at [coursespeak.com/deals](https://coursespeak.com/deals)
 
@@ -30,7 +30,7 @@ Get free Udemy courses at [coursespeak.com/deals](https://coursespeak.com/deals)
 - 1.5K verified coupons live and updated daily at [coursespeak.com/deals](https://coursespeak.com/deals)
 - 100% verified — every coupon manually tested before publishing
 - 12 main categories covering IT & Software, Development, Business, Design, Finance, Marketing and more
-- 409+ topic pages and 471+ instructor profiles for deep niche SEO coverage
+- 426+ topic pages and 471+ instructor profiles for deep niche SEO coverage
 - Daily coupon blog at [coursespeak.com/blog](https://coursespeak.com/blog) updated every day
 - No account required to browse — visit [coursespeak.com](https://coursespeak.com) and start immediately
 
@@ -38,7 +38,7 @@ Get free Udemy courses at [coursespeak.com/deals](https://coursespeak.com/deals)
 
 ## What Makes CourseSpeak Different
 
-Most Udemy coupon sites are basic static pages. [CourseSpeak](https://coursespeak.com) ships a complete admin dashboard built into the  Astro 7.4 static architecture — full CRUD management of 1.5K courses via a browser UI, with zero backend server and sub-second page loads.
+Most Udemy coupon sites are basic static pages. [CourseSpeak](https://coursespeak.com) ships a complete admin dashboard built into the  Astro 7.5 static architecture — full CRUD management of 1.5K courses via a browser UI, with zero backend server and sub-second page loads.
 
 - Built-in admin dashboard with add, edit, delete for all course deals
 - GitHub API integration — admin changes commit directly to the repository
@@ -58,7 +58,7 @@ Browse all verified 100% OFF coupons at [coursespeak.com/deals](https://coursesp
 
 ## Browse Free Udemy Courses by Category
 
-All 12 categories at [coursespeak.com/categories](https://coursespeak.com/categories) — live coupon counts as of October 2026:
+All 12 categories at [coursespeak.com/categories](https://coursespeak.com/categories) — live coupon counts as of January 2027:
 
 | Category | Coupons | Link |
 |---|---|---|
@@ -79,7 +79,7 @@ All 12 categories at [coursespeak.com/categories](https://coursespeak.com/catego
 
 ## Popular Topics with Free Coupons
 
-Find 100% OFF coupons by skill at [coursespeak.com/topics](https://coursespeak.com/topics) — 409+ topic pages with live coupon counts:
+Find 100% OFF coupons by skill at [coursespeak.com/topics](https://coursespeak.com/topics) — 426+ topic pages with live coupon counts:
 
 | Topic | Coupons | Link |
 |---|---|---|
@@ -103,7 +103,7 @@ Find 100% OFF coupons by skill at [coursespeak.com/topics](https://coursespeak.c
 | n8n | 12 | [coursespeak.com/topics/n8n](https://coursespeak.com/topics/n8n) |
 | Java | 12 | [coursespeak.com/topics/java](https://coursespeak.com/topics/java) |
 
-Browse all 409+ topics at [coursespeak.com/topics](https://coursespeak.com/topics)
+Browse all 426+ topics at [coursespeak.com/topics](https://coursespeak.com/topics)
 
 ---
 
@@ -143,14 +143,14 @@ Why are courses free? Udemy instructors release 100% OFF coupons to attract firs
 
 ---
 
-## Platform Stats (September 2026)
+## Platform Stats (January 2027)
 
 | Metric | Value |
 |---|---|
 | Checked Listings | Every deal shows a checked date |
 | Verified Deals | 1.5K in database |
 | Categories | 12 main categories |
-| Topic Pages | 409+ subcategories |
+| Topic Pages | 426+ subcategories |
 | Instructor Profiles | 471+ |
 | Static Pages | 2,000+ generated at build |
 | Build Time | Under 60 seconds |
@@ -246,7 +246,7 @@ coursespeak-astro/
 │   │   ├── deal/[id]/     Individual course pages
 │   │   ├── blog/          Daily coupon articles (90-day archive)
 │   │   ├── categories/    12 category browse pages
-│   │   ├── topics/        409+ topic pages
+│   │   ├── topics/        426+ topic pages
 │   │   ├── instructors/   Top instructors page
 │   │   └── popular/       Top-rated courses
 │   └── layouts/
@@ -277,7 +277,7 @@ coursespeak-astro/
 
 ## License & Copyright
 
-**© 2026 CourseSpeak. All Rights Reserved.**
+**© 2027 CourseSpeak. All Rights Reserved.**
 
 This repository and everything in it — including but not limited to the source code, design, branding, content, course database (`deals.json`), and blog articles — is the exclusive property of CourseSpeak and its owner.
 
@@ -297,4 +297,4 @@ This repository and everything in it — including but not limited to the source
 
 Get 1.5K free Udemy courses with verified 100% OFF coupons at [CourseSpeak.com](https://coursespeak.com) — admin dashboard, Astro 7.5, updated daily.
 
-© 2026 CourseSpeak. All Rights Reserved.
+© 2027 CourseSpeak. All Rights Reserved.
