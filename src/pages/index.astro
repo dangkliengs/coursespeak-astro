@@ -12,7 +12,7 @@ import { getCollection } from "astro:content";
 import { buildTopicSlugMap } from "../lib/topics";
 
 const homeGuides = (await getCollection("guides", ({ data }) => data.status === "published"))
-  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
+  .sort((a, b) => (b.data.updatedAt ?? b.data.pubDate).getTime() - (a.data.updatedAt ?? a.data.pubDate).getTime())
   .slice(0, 3);
 
 const trustIndicators = [
@@ -1311,7 +1311,7 @@ const jsonLd = {
             </span>
             <span class="hp-guide-body">
               <span class="hp-guide-date">
-                {guide.data.pubDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
+                {(guide.data.updatedAt ?? guide.data.pubDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
               </span>
               <span class="hp-guide-title">{guide.data.title}</span>
               <span class="hp-guide-desc">{guide.data.description}</span>

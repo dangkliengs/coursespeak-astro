@@ -3,7 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import "../../styles/deal-page.css";
 import { readDeals } from "../../lib/store";
 import { buildFAQs } from "../../lib/faqs";
-import { buildHowToSteps, howToHeading } from "../../lib/couponSections";
+import { buildHowToSteps, buildProsCons, howToHeading } from "../../lib/couponSections";
 import { createInstructorSlug, parseInstructors } from "../../lib/instructors";
 import { getInstructorImageByName } from "../../lib/instructorProfiles";
 import DealPage from "../../components/DealPage";
@@ -85,6 +85,28 @@ for (const name of deal.instructor ? parseInstructors(deal.instructor) : []) {
 const discountPercentage = deal.originalPrice && deal.price && deal.originalPrice > deal.price
   ? Math.round(((deal.originalPrice - deal.price) / deal.originalPrice) * 100)
   : 0;
+
+const { pros: pcPros, cons: pcCons } = buildProsCons(deal);
+
+const parseDurHours = (s?: string): number => {
+  const m = /(\d+(?:\.\d+)?)\s*h(?:ours?)?(?:\s*(\d+)\s*m(?:in(?:utes?)?)?)?/i.exec(s || "");
+  return m ? parseFloat(m[1]) + (m[2] ? parseFloat(m[2]) / 60 : 0) : 0;
+};
+const catHourly = deal.category
+  ? allDeals
+      .filter((d) => d.category === deal.category && (d.price ?? 0) > 0)
+      .map((d) => { const h = parseDurHours(d.duration); return h > 0 ? d.price / h : null; })
+      .filter((v): v is number => v !== null)
+      .sort((a, b) => a - b)
+  : [];
+const catMid = Math.floor(catHourly.length / 2);
+const catStats = catHourly.length >= 30
+  ? {
+      category: deal.category as string,
+      medianHourly: catHourly.length % 2 ? catHourly[catMid] : (catHourly[catMid - 1] + catHourly[catMid]) / 2,
+      sampleSize: catHourly.length,
+    }
+  : null;
 
 const checkedLabel = (() => {
   const iso = deal.updatedAt || deal.createdAt;
@@ -229,7 +251,9 @@ function extractSkills(deal: Deal): string {
                             "ratingValue": deal.rating.toString(),
                             "bestRating": "5",
                             "worstRating": "1"
-                        }
+                        },
+                        ...(pcPros.length ? { "positiveNotes": { "@type": "ItemList", "itemListElement": pcPros.map((name, i) => ({ "@type": "ListItem", "position": i + 1, "name": name.replace(/[“”]/g, "") })) } } : {}),
+                        ...(pcCons.length ? { "negativeNotes": { "@type": "ItemList", "itemListElement": pcCons.map((name, i) => ({ "@type": "ListItem", "position": i + 1, "name": name.replace(/[“”]/g, "") })) } } : {})
                     }] : undefined,
                     "educationalLevel": "All Levels",
                     "teaches": extractSkills(deal),
@@ -327,6 +351,7 @@ function extractSkills(deal: Deal): string {
       instructorImages={instructorImages}
       couponCode={(deal.coupon || "").trim()}
       pageUrl={dealUrl}
+      catStats={catStats}
     />
 
 </Layout>

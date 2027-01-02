@@ -89,7 +89,7 @@ There is one more edge case worth knowing: courses that contain only practice te
 
 **You just want to learn and do not care about a certificate.** A free course is fine. Judge it the same way you would judge any course: when it was last updated, whether preview lessons match your level, and whether it has exercises. An old free course is still old.
 
-**You need a credential an employer recognizes.** Neither option gives you one. A Udemy certificate of completion shows that you finished a course; it is not an accredited qualification. AWS, Microsoft, CompTIA and Linux Foundation credentials come from passing their exams. Our [exam voucher vs course coupon guide](/guides/udemy-exam-vouchers-vs-course-coupons) explains which purchase buys which piece.
+**You need a credential an employer recognizes.** Neither option gives you one. A Udemy certificate of completion shows that you finished a course; it is not an accredited qualification. AWS, Microsoft, CompTIA and Linux Foundation credentials come from passing their exams. Our [exam voucher vs course coupon guide](/guides/udemy-exam-vouchers-vs-course-coupons/#a-course-coupon-buys-knowledge) explains which purchase buys which piece.
 
 **You are unsure.** Prefer the coupon. It costs the same $0 and leaves you with more — lifetime access, resources, Q&A, and a certificate if you finish.
 
@@ -107,7 +107,7 @@ There is one more edge case worth knowing: courses that contain only practice te
 
 **Assuming "free with coupon" applies to a free course.** A genuinely free course has no price to discount. If you want the certificate, find a paid course with a coupon.
 
-**Confusing a completion certificate with a certification.** Recruiters know the difference. A completion certificate is evidence of effort; a vendor certification is a verified result. For a deeper look at coupon mechanics, read [how Udemy coupons work](/guides/udemy-coupon-codes) and the [step-by-step redemption guide](/how-to-redeem-coupon).
+**Confusing a completion certificate with a certification.** Recruiters know the difference. A completion certificate is evidence of effort; a vendor certification is a verified result. For a deeper look at coupon mechanics, read [how Udemy coupons work](/guides/udemy-coupon-codes/#the-two-kinds-of-udemy-coupons) and the [step-by-step redemption guide](/how-to-redeem-coupon).
 
 **Waiting too long to enroll.** Free coupons have tiny batches — typically 10 seats for an open coupon over 5 days, or 100 for a targeted one over 31 days. A popular course can use them up within hours. Once enrolled, though, the course and its certificate path are yours permanently.
 

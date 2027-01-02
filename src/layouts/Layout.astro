@@ -995,7 +995,7 @@ const siteNavLd = {
     </header>
 
     <!-- Breadcrumb Navigation -->
-    {currentPath !== '/' && !currentPath.startsWith('/deal/') && (
+    {currentPath !== '/' && !currentPath.startsWith('/deal/') && !/^\/guides\/[^/]+\/?$/.test(currentPath) && (
       <nav
         aria-label="Breadcrumb"
         class="container"
@@ -1134,8 +1134,13 @@ const siteNavLd = {
             <li><span style={{ color: "var(--text)", fontWeight: 500 }}>{currentPath.includes('comptia') ? 'CompTIA' : currentPath.includes('aws') ? 'AWS' : currentPath.includes('linux') ? 'Linux Foundation' : 'Microsoft'}</span></li></>
           )}
 
+          {(currentPath === '/guides' || currentPath === '/guides/') && (
+            <><li aria-hidden="true" style={{ color: "var(--muted)" }}>/</li>
+            <li><span style={{ color: "var(--text)", fontWeight: 500 }}>Guides</span></li></>
+          )}
+
           {/* Fallback for other pages */}
-          {!['/deals', '/categories', '/topics', '/popular', '/instructors', '/blog', '/about', '/contact', '/privacy', '/terms', '/sitemap', '/how-to-redeem-coupon', '/udemy-coupons-guide', '/platforms', '/udemy-certification-vouchers', '/udemy-comptia-exam-vouchers', '/udemy-aws-exam-vouchers', '/udemy-microsoft-exam-vouchers', '/udemy-linux-foundation-exam-vouchers'].includes(currentPath) &&
+          {!['/deals', '/categories', '/topics', '/popular', '/instructors', '/blog', '/about', '/contact', '/privacy', '/terms', '/sitemap', '/how-to-redeem-coupon', '/udemy-coupons-guide', '/platforms', '/udemy-certification-vouchers', '/udemy-comptia-exam-vouchers', '/udemy-aws-exam-vouchers', '/udemy-microsoft-exam-vouchers', '/udemy-linux-foundation-exam-vouchers', '/guides', '/guides/'].includes(currentPath) &&
            !currentPath.startsWith('/categories/') &&
            !currentPath.startsWith('/topics/') &&
            !currentPath.startsWith('/instructor/') &&

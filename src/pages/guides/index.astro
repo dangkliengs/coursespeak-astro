@@ -8,7 +8,7 @@ const pageTitle = 'Udemy Guides & Buying Advice | CourseSpeak';
 const pageDescription = 'Practical guides to Udemy coupons, subscriptions, exam vouchers and certification paths. Written for learners who want to make a decision, not read hype.';
 
 const guides = (await getCollection('guides', ({ data }) => data.status === 'published'))
-  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+  .sort((a, b) => (b.data.updatedAt ?? b.data.pubDate).getTime() - (a.data.updatedAt ?? a.data.pubDate).getTime());
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -50,6 +50,15 @@ const jsonLd = {
         position: i + 1,
         url: `${siteUrl}/guides/${g.id}/`,
         name: g.data.title,
+        item: {
+          '@type': 'Article',
+          '@id': `${siteUrl}/guides/${g.id}#article`,
+          name: g.data.title,
+          url: `${siteUrl}/guides/${g.id}/`,
+          dateModified: (g.data.updatedAt ?? g.data.pubDate).toISOString(),
+          author: { '@type': 'Person', name: g.data.author, url: `${siteUrl}/author/josh-smith/` },
+          ...(g.data.image ? { image: new URL(g.data.image, siteUrl).href } : {}),
+        },
       })),
     },
     {
@@ -111,7 +120,7 @@ const jsonLd = {
               )}
               <div class="guides-card-body">
                 <div class="guides-card-meta">
-                  <time datetime={guide.data.pubDate.toISOString()}>{formatDate(guide.data.pubDate)}</time>
+                  <time datetime={(guide.data.updatedAt ?? guide.data.pubDate).toISOString()}>{formatDate(guide.data.updatedAt ?? guide.data.pubDate)}</time>
                   <span>·</span>
                   <span>{readingTime(guide.body)} min read</span>
                 </div>

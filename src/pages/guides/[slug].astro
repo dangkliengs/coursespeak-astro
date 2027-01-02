@@ -21,6 +21,39 @@ function extractFaqs(body?: string): { q: string; a: string }[] {
   return out;
 }
 
+function slugifyHeading(text: string): string {
+  return text.toLowerCase().trim().replace(/<[^>]+>/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
+}
+
+/** Table of contents from the article's H2s and H3s, using the same slugs
+ *  Astro assigns to rendered headings so every link lands. Sources and the
+ *  FAQ block (whose H3s are questions) stay out of the list. */
+function extractToc(body?: string): { text: string; id: string; level: 2 | 3; num: string }[] {
+  if (!body) return [];
+  const seen = new Map<string, number>();
+  const out: { text: string; id: string; level: 2 | 3; num: string }[] = [];
+  const re = /^(#{2,3})\s+(.+?)\s*$/gm;
+  let parent = '';
+  let sectionNum = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(body)) !== null) {
+    const level = match[1].length as 2 | 3;
+    const text = match[2].replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*_~]/g, '').trim();
+    if (!text) continue;
+    const base = slugifyHeading(text);
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    const id = n === 0 ? base : `${base}-${n}`;
+    if (level === 2) {
+      parent = text;
+      sectionNum += 1;
+    }
+    if (/^sources$/i.test(parent) || /^frequently asked questions$/i.test(parent)) continue;
+    out.push({ text, id, level, num: level === 2 ? String(sectionNum).padStart(2, '0') : '' });
+  }
+  return out;
+}
+
 // Always prerendered: getStaticPaths supplies the props in both dev and build,
 // so there is no on-demand fallback and no union type for the language server to trip on.
 export const prerender = true;
@@ -48,9 +81,17 @@ function toISODate(date: Date): string {
 const words = guide.body ? guide.body.split(/\s+/).length : 0;
 const readingMins = Math.max(1, Math.ceil(words / 200));
 const faqs = extractFaqs(guide.body);
+const toc = extractToc(guide.body);
+const tocSections = toc.filter((h) => h.level === 2).length;
 
 const related = (await getCollection('guides', ({ data: d }) => d.status === "published"))
   .filter((g) => g.id !== guide.id)
+  .sort((a, b) => {
+    const overlap = (g: (typeof guide)) =>
+      g.data.tags.filter((t) => data.tags.some((dt) => dt.toLowerCase() === t.toLowerCase())).length;
+    return overlap(b) - overlap(a)
+      || (b.data.updatedAt ?? b.data.pubDate).getTime() - (a.data.updatedAt ?? a.data.pubDate).getTime();
+  })
   .slice(0, 2);
 
 const jsonLd = {
@@ -146,6 +187,28 @@ const jsonLd = {
       )}
 
       <div class="guide-prose">
+        {tocSections >= 4 && (
+          <details class="guide-toc" open>
+            <summary class="guide-toc-head">
+              <span class="guide-toc-title">On this page</span>
+              <span class="guide-toc-meta">{tocSections} sections · {readingMins} min read</span>
+              <svg class="guide-toc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <nav aria-label="Table of contents">
+              <ol class="guide-toc-list">
+                {toc.map((heading) => (
+                  <li class={`toc-level-${heading.level}`}>
+                    <a href={`#${heading.id}`} data-toc-link={heading.id}>
+                      {heading.level === 2 ? <span class="toc-num">{heading.num}</span> : <span class="toc-num toc-num-sub" aria-hidden="true">–</span>}
+                      <span class="toc-label">{heading.text}</span>
+                      <span class="toc-arrow" aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        )}
         <Content />
       </div>
 
@@ -153,7 +216,8 @@ const jsonLd = {
         <img src="/images/author.jpg" alt={data.author} width="64" height="64" loading="lazy" decoding="async" />
         <div>
           <p class="guide-author-name">{data.author}</p>
-          <p class="guide-author-bio">Udemy coupon specialist with 8+ years of experience finding and verifying course deals. <a href="/author/josh-smith">Read the full profile →</a></p>
+          <p class="guide-author-bio">Udemy coupon specialist who checks every CourseSpeak deal against its live Udemy price before publishing.</p>
+          <p class="guide-author-reviewed">Last reviewed {formatDate(data.updatedAt ?? data.pubDate)} against official Udemy sources. <a href="/how-we-verify-udemy-coupons">How we verify coupons →</a> · <a href="/author/josh-smith">Read the full profile →</a></p>
         </div>
       </aside>
 
@@ -180,6 +244,31 @@ const jsonLd = {
 
     </article>
   </div>
+
+  <script>
+    const tocDetails = document.querySelector('.guide-toc');
+    if (tocDetails && window.matchMedia('(max-width: 640px)').matches) tocDetails.removeAttribute('open');
+    const tocLinks = document.querySelectorAll('.guide-toc a[data-toc-link]');
+    if (tocLinks.length) {
+      const byId = new Map(Array.from(tocLinks).map((a) => [a.getAttribute('data-toc-link'), a]));
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const link = byId.get(entry.target.id);
+          tocLinks.forEach((a) => {
+            const active = a === link;
+            a.classList.toggle('is-active', active);
+            if (active) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+          });
+        });
+      }, { rootMargin: '-96px 0px -72% 0px' });
+      byId.forEach((_link, id) => {
+        if (!id) return;
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      });
+    }
+  </script>
 
   <style>
     .guide-root { padding: 2.5rem 1rem 4rem; color: var(--text); }
@@ -214,12 +303,32 @@ const jsonLd = {
     .guide-prose :global(blockquote p) { margin: 0; }
     .guide-prose :global(code) { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 0.88em; }
     .guide-prose :global(hr) { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
-    .guide-prose :global(.guide-toc) { border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 1rem 1.25rem; margin: 1.5rem 0; }
-    .guide-prose :global(.guide-toc strong) { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--brand); margin-bottom: .5rem; }
-    .guide-prose :global(.guide-toc ul) { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
-    .guide-prose :global(.guide-toc li) { margin: 0; }
-    .guide-prose :global(.guide-toc a) { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: .25rem .75rem; font-size: .8rem; color: var(--muted); text-decoration: none; }
-    .guide-prose :global(.guide-toc a:hover) { border-color: var(--brand); color: var(--brand); }
+    .guide-prose :global(.guide-toc) { border: 1px solid rgba(212,167,55,.28); border-left: 3px solid var(--brand); border-radius: 14px; background: linear-gradient(180deg, rgba(212,167,55,.06), transparent 55%), var(--card); padding: 1.1rem 1.35rem 1.25rem; margin: 1.75rem 0 2rem; }
+    .guide-prose :global(.guide-toc-head) { display: flex; align-items: center; gap: .75rem; cursor: pointer; list-style: none; }
+    .guide-prose :global(.guide-toc-head::-webkit-details-marker) { display: none; }
+    .guide-prose :global(.guide-toc-head:focus-visible) { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 6px; }
+    .guide-prose :global(.guide-toc-title) { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; color: var(--brand); }
+    .guide-prose :global(.guide-toc-meta) { margin-left: auto; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+    .guide-prose :global(.guide-toc-chev) { flex: none; color: var(--brand); transition: transform .25s ease; }
+    .guide-prose :global(.guide-toc[open] .guide-toc-chev) { transform: rotate(180deg); }
+    .guide-prose :global(.guide-toc-list) { list-style: none; margin: .9rem 0 0; padding: 0; display: flex; flex-direction: column; }
+    .guide-prose :global(.guide-toc-list li) { margin: 0; }
+    .guide-prose :global(.guide-toc-list li + li) { border-top: 1px solid var(--border); }
+    .guide-prose :global(.guide-toc a) { display: flex; align-items: baseline; gap: .8rem; padding: .55rem .4rem; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: .92rem; line-height: 1.45; transition: background .18s ease, color .18s ease, transform .18s ease; }
+    .guide-prose :global(.guide-toc a:hover) { color: var(--text); background: rgba(212,167,55,.08); transform: translateX(3px); }
+    .guide-prose :global(.guide-toc a.is-active) { color: var(--text); font-weight: 700; background: rgba(212,167,55,.1); }
+    .guide-prose :global(.guide-toc .toc-num) { flex: none; min-width: 1.6em; font-size: .78rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brand); opacity: .85; }
+    .guide-prose :global(.guide-toc .toc-num-sub) { text-align: center; color: var(--muted); opacity: .5; }
+    .guide-prose :global(.guide-toc .toc-level-3 a) { padding-left: 2.6rem; font-size: .85rem; }
+    .guide-prose :global(.guide-toc .toc-label) { flex: 1; }
+    .guide-prose :global(.guide-toc .toc-arrow) { flex: none; color: var(--brand); opacity: 0; transition: opacity .18s ease; }
+    .guide-prose :global(.guide-toc a:hover .toc-arrow), .guide-prose :global(.guide-toc a.is-active .toc-arrow) { opacity: 1; }
+    .guide-prose :global(.guide-toc a.is-active .toc-num) { opacity: 1; }
+    @media (max-width: 640px) {
+      .guide-prose :global(.guide-toc) { padding: 1rem 1rem 1.1rem; }
+      .guide-prose :global(.guide-toc a) { font-size: .88rem; }
+      .guide-prose :global(.guide-toc .toc-level-3 a) { padding-left: 2rem; }
+    }
     .guide-prose :global(table) { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; border: 1px solid var(--border); }
     .guide-prose :global(th) { background: rgba(212, 167, 55, 0.12); color: var(--text); text-align: left; font-weight: 700; padding: 0.7rem 0.85rem; border: 1px solid var(--border); }
     .guide-prose :global(td) { padding: 0.65rem 0.85rem; border: 1px solid var(--border); color: var(--muted); vertical-align: top; }
@@ -251,6 +360,9 @@ const jsonLd = {
     .guide-author-name { margin: 0 0 0.25rem; font-weight: 800; }
     .guide-author-bio { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
     .guide-author-bio a { color: var(--brand); text-decoration: none; }
+    .guide-author-reviewed { font-size: .8rem; color: var(--muted); line-height: 1.6; margin: .35rem 0 0; }
+    .guide-author-reviewed a { color: var(--brand); text-decoration: none; }
+    .guide-author-reviewed a:hover { color: var(--text); }
 
     .guide-related h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
     .guide-related-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }

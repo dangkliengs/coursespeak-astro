@@ -1,5 +1,5 @@
 import type { Deal } from "@/types/deal";
-import { dealSnapshot, discountPctOf, formatMoney, formatStudents, isDealExpired } from "./dealStats";
+import { dealSnapshot, discountPctOf, formatMoney, formatStudents, isDealExpired, stripTrailingPunctuation } from "./dealStats";
 import { slugifyCategory } from "./utils";
 
 /**
@@ -108,6 +108,58 @@ export function buildHowToSteps(deal: Deal): HowToStep[] {
       text: `Once the total says ${priceLabel}, click "Enroll Now"${price > 0 ? ' or "Buy Now"' : ""}. The course shows up in your account right away, and you keep access to it${hasCertificate(deal) ? ", with a certificate once you finish" : ""}.`,
     },
   ];
+}
+
+/* ------------------------------ Pros and cons ------------------------------ */
+
+/** True when a requirements item just says there is no prerequisite. */
+export function isNoPrereqItem(r: string): boolean {
+  const t = r.trim();
+  return /^(none|n\/?a|-|nothing)\.?$/i.test(t)
+    || /^no\s+(requirements?|prerequisites?)\b/i.test(t)
+    || /^no\b[^.!?]{0,140}\b(required|needed|necessary)\b/i.test(t)
+    || /^no\s+es\s+necesario\b/i.test(t)
+    || /^no\s+se\s+(necesitan|requieren|necesita|requiere)\b/i.test(t);
+}
+
+/**
+ * Pros/cons derived only from this deal's own fields: syllabus highlights
+ * for pros, real requirement barriers (plus threshold-based rating/duration
+ * caveats) for cons. No generic fallback bullets — an empty side stays
+ * empty. Shared by the visible section in DealPage.tsx and the
+ * positiveNotes/negativeNotes structured data in deal/[id].astro so the
+ * schema always matches what a reader can see.
+ */
+export function buildProsCons(deal: Deal): { pros: string[]; cons: string[] } {
+  const cleanLearn = (deal.learn || [])
+    .map((s) => stripTrailingPunctuation(s).replace(/\s+/g, " ").trim())
+    .filter((s) => s.length >= 12 && s.toLowerCase() !== (deal.title || "").trim().toLowerCase());
+  const dedupedLearn = [...new Map(cleanLearn.map((s) => [s.toLowerCase(), s])).values()];
+  const PRACTICE_RE = /\b(practice (exam|test|quiz)|hands[- ]on|labs?\b|projects?\b|exercises?\b|coding challenges?\b|assignments?\b)/i;
+  const pros: string[] = dedupedLearn.slice(0, 2).map((s) => `“${s}”`);
+  const practiceItem = dedupedLearn.slice(pros.length).find((s) => PRACTICE_RE.test(s));
+  const thirdPro = practiceItem ?? dedupedLearn[pros.length];
+  if (thirdPro) pros.push(`“${thirdPro}”`);
+
+  const cons: string[] = (deal.requirements || [])
+    .filter((r) => !isNoPrereqItem(r))
+    .map((s) => stripTrailingPunctuation(s).replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => `“${s}” — listed under requirements.`);
+
+  const durStr = typeof deal.duration === "string" ? deal.duration : "";
+  const durMatch = /(\d+(?:\.\d+)?)\s*h(?:ours?)?(?:\s*(\d+)\s*m(?:in(?:utes?)?)?)?/i.exec(durStr);
+  const durHours = durMatch ? parseFloat(durMatch[1]) + (durMatch[2] ? parseFloat(durMatch[2]) / 60 : 0) : 0;
+
+  if (cons.length < 3 && typeof deal.rating === "number" && deal.rating < 4.0) {
+    cons.push(`Rated ${deal.rating.toFixed(1)} out of 5${typeof deal.students === "number" ? ` from ${deal.students.toLocaleString()} students` : ""} — read recent reviews before enrolling.`);
+  }
+  if (cons.length < 3 && durHours > 20) {
+    cons.push(`${durStr} of video — plan a study schedule before you redeem.`);
+  }
+
+  return { pros, cons };
 }
 
 /* ------------------------------ Key takeaways ----------------------------- */

@@ -5,13 +5,13 @@ import { slugifyCategory, slugifyTopic } from "@/lib/utils";
 import { parseInstructors, createInstructorSlug } from "@/lib/instructors";
 import { dealTopicNames, formatDuration, formatMoney, formatStudents, isDealExpired, stripTrailingPunctuation } from "@/lib/dealStats";
 import { buildFAQs } from "@/lib/faqs";
-import { buildCouponDetails, buildKeyTakeaways, buildHowToSteps, couponLinkCarriesCode, hasCertificate, howToHeading } from "@/lib/couponSections";
+import { buildCouponDetails, buildKeyTakeaways, buildHowToSteps, buildProsCons, couponLinkCarriesCode, hasCertificate, howToHeading, isNoPrereqItem } from "@/lib/couponSections";
 import { renderMarkdownToHtml } from "@/lib/markdown";
 
 interface Props {
   deal: Deal;
   relatedDeals?: Deal[];
-  catStats?: unknown;
+  catStats?: { category: string; medianHourly: number; sampleSize: number } | null;
   instructorImage?: string;
   instructorImages?: Record<string, string>;
   couponMask?: string;
@@ -189,7 +189,7 @@ function comparisonBestForLabels(current: Deal, rows: Deal[]): string[] {
   });
 }
 
-export default function DealPage({ deal, relatedDeals = [], instructorImages = {}, couponMask, couponCode = "", pageUrl }: Props) {
+export default function DealPage({ deal, relatedDeals = [], instructorImages = {}, couponMask, couponCode = "", pageUrl, catStats }: Props) {
   const instructorsList = useMemo(() => parseInstructors(deal.instructor), [deal.instructor]);
 
   const bodyContent = deal.content || deal.description || "";
@@ -295,16 +295,10 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
   const durHours = durMatch ? parseFloat(durMatch[1]) + (durMatch[2] ? parseFloat(durMatch[2]) / 60 : 0) : 0;
   const perHour = durHours > 0 && price > 0 ? price / durHours : 0;
   const learnHighlights = learnPoints.slice(0, 3);
-  const isNoPrereqItem = (r: string) => {
-    const t = r.trim();
-    return /^(none|n\/?a|-|nothing)\.?$/i.test(t)
-      || /^no\s+(requirements?|prerequisites?)\b/i.test(t)
-      || /^no\b[^.!?]{0,140}\b(required|needed|necessary)\b/i.test(t)
-      || /^no\s+es\s+necesario\b/i.test(t)
-      || /^no\s+se\s+(necesitan|requieren|necesita|requiere)\b/i.test(t);
-  };
   const reqHighlights = reqPoints.filter((r) => !isNoPrereqItem(r)).slice(0, 2);
   const hasNoPrereqNote = reqPoints.some(isNoPrereqItem);
+
+  const { pros: worthPros, cons: worthCons } = buildProsCons(deal);
   const beginnerFriendly = /beginner|all levels/i.test(levelLabel) && (reqHighlights.length === 0 || hasNoPrereqNote);
   const updatedShort = (() => { try { return new Date(deal.updatedAt || deal.createdAt || Date.now()).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); } catch { return "recently"; } })();
   const urgencyText = countdown
@@ -387,21 +381,52 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
     ...(dealExpired ? ["recorded end date has passed"] : expiresLong ? [`ends ${expiresLong}`] : []),
   ].join(" · ");
 
-  const tocLinks = [
-    { id: "coupon-overview-heading", label: "Coupon Overview" },
-    { id: "key-takeaways-heading", label: "Key Takeaways" },
-    { id: "worth-it-heading", label: "Coupon Verdict" },
-    ...(learnPoints.length ? [{ id: "learn-heading", label: "What You'll Learn" }] : []),
-    ...(reqPoints.length ? [{ id: "requirements-heading", label: "Requirements" }] : []),
-    { id: "about-heading", label: "About This Course" },
-    ...(relatedDeals.length ? [{ id: "comparison-heading", label: "Course Comparison" }] : []),
-    { id: "how-to-redeem-heading", label: "How to Redeem" },
-    ...(hasRating ? [{ id: "ratings-heading", label: "Rating & Reviews" }] : []),
-    { id: "personal-plan-heading", label: "Personal Plan" },
-    ...(instructorsList.length ? [{ id: "instructor-heading", label: "Instructor" }] : []),
-    ...(faqs.length ? [{ id: "faq-heading", label: "FAQs" }] : []),
-    { id: "author-profile-heading", label: "About the author" },
+  type TocLink = { id: string; label: string; level: 1 | 2 };
+  const tocBase: TocLink[] = [
+    { id: "coupon-overview-heading", label: "Coupon Overview", level: 1 },
+    { id: "key-takeaways-heading", label: "Key Takeaways", level: 1 },
+    { id: "worth-it-heading", label: "Coupon Verdict", level: 1 },
+    ...(learnPoints.length ? [{ id: "learn-heading", label: "What You'll Learn", level: 1 } as TocLink] : []),
+    ...(reqPoints.length ? [{ id: "requirements-heading", label: "Requirements", level: 1 } as TocLink] : []),
+    { id: "about-heading", label: "About This Course", level: 1 },
+    ...(relatedDeals.length ? [{ id: "comparison-heading", label: "Course Comparison", level: 1 } as TocLink] : []),
+    { id: "how-to-redeem-heading", label: "How to Redeem", level: 1 },
+    ...(hasRating ? [{ id: "ratings-heading", label: "Rating & Reviews", level: 1 } as TocLink] : []),
+    { id: "personal-plan-heading", label: "Personal Plan", level: 1 },
+    ...(instructorsList.length ? [{ id: "instructor-heading", label: "Instructor", level: 1 } as TocLink] : []),
+    ...(faqs.length ? [{ id: "faq-heading", label: "FAQs", level: 1 } as TocLink] : []),
+    { id: "author-profile-heading", label: "About the author", level: 1 },
   ];
+  let tocNum = 0;
+  const tocLinks = tocBase.map((t) => ({ ...t, num: t.level === 1 ? String(++tocNum).padStart(2, "0") : "" }));
+  const tocSectionCount = tocNum;
+
+  const tocRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 640px)").matches) tocRef.current?.removeAttribute("open");
+  }, []);
+  const tocIdsKey = tocLinks.map((t) => t.id).join(",");
+  useEffect(() => {
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".clx-toc a[data-toc-link]"));
+    if (!links.length) return;
+    const byId = new Map(links.map((a) => [a.getAttribute("data-toc-link"), a]));
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const active = byId.get(entry.target.id);
+        links.forEach((a) => {
+          const on = a === active;
+          a.classList.toggle("is-active", on);
+          if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+        });
+      });
+    }, { rootMargin: "-96px 0px -72% 0px" });
+    byId.forEach((_a, id) => {
+      const el = id ? document.getElementById(id) : null;
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [tocIdsKey]);
 
   // Salin kode ASLI, bukan versi yang ditampilkan. Tampilan sengaja disamarkan
   // supaya kode tidak mudah dikopi competitor dari halaman statis.
@@ -613,30 +638,32 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
           <div className="clx-main">
             {/* ── Jump links ── */}
             {tocLinks.length > 2 && (
-              <nav className="clx-toc" aria-label="On this page">
-                <div className="clx-toc-head">
+              <details className="clx-toc" ref={tocRef} open>
+                <summary className="clx-toc-head">
                   <span className="clx-toc-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
                   </span>
-                  <span className="clx-toc-headtext">
-                    <span className="clx-toc-title">On this page</span>
-                    <span className="clx-toc-sub">· {tocLinks.length} sections</span>
-                  </span>
-                </div>
+                  <span className="clx-toc-title">On this page</span>
+                  <span className="clx-toc-sub">{tocSectionCount} sections</span>
+                  <svg className="clx-toc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </summary>
                 <p className="clx-toc-desc">
                   Use this list to jump around the page: what the coupon costs, what&apos;s in the course, who teaches it, how to redeem the code, and common questions.
                 </p>
-                <ol className="clx-toc-list">
-                  {tocLinks.map((t, i) => (
-                    <li key={t.id}>
-                      <a href={`#${t.id}`}>
-                        <span className="clx-toc-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-                        <span className="clx-toc-linklabel">{t.label}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
+                <nav aria-label="Table of contents">
+                  <ol className="clx-toc-list">
+                    {tocLinks.map((t) => (
+                      <li key={t.id} className={t.level === 2 ? "clx-toc-subitem" : undefined}>
+                        <a href={`#${t.id}`} data-toc-link={t.id}>
+                          <span className="clx-toc-num" aria-hidden="true">{t.level === 2 ? "–" : t.num}</span>
+                          <span className="clx-toc-linklabel">{t.label}</span>
+                          <span className="clx-toc-arrow" aria-hidden="true">→</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              </details>
             )}
 
             {/* ── Coupon Overview: keyword-rich summary + details table ── */}
@@ -735,12 +762,12 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
               <h2 id="worth-it-heading" className="clx-sec-title">Should You Use This {deal.title} Coupon?</h2>
               <div className="clx-worth-box">
                 <div className="clx-worth-meta">
-                  <span>Reviewed by <strong>Josh Smith</strong>, Lead Course Reviewer at CourseSpeak</span>
+                  <span>Checked by <strong>Josh Smith</strong>, Udemy Coupon Specialist at CourseSpeak</span>
                   <span>Checked {updatedShort}</span>
                 </div>
                 <div className="clx-worth-body">
                   <p>
-                    <strong>Short answer: yes, if {primaryTopic} is something you plan to learn.</strong>{" "}
+                    <strong>Short answer: {dealExpired ? <>try it, but check the price first — our records show this deal ended{expiresLong ? <> on {expiresLong}</> : ""}</> : typeof deal.rating === "number" && deal.rating < 3.8 ? <>only if {primaryTopic} fits your goal and the {deal.rating.toFixed(1)}-star rating doesn&apos;t put you off</> : <>yes, if {primaryTopic} is something you plan to learn</>}.</strong>{" "}
                     <em>{deal.title}</em> normally costs <strong>{formatMoney(originalPrice)}</strong> on {providerName}. The coupon here brings it to{" "}
                     {price === 0 ? (
                       <><strong>$0.00</strong>, which is 100% off, so there&apos;s nothing to pay.</>
@@ -751,6 +778,9 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                     )}
                     {" "}If you&apos;ll put the <strong>{primaryTopic}</strong> material to use, the price is hard to argue with{dealExpired ? <>. Just note that our records show the deal ended {expiresLong || "recently"}, so check the price before you enter payment details</> : null}.
                   </p>
+                  {catStats && price > 0 && durHours > 0 && (
+                    <p className="clx-worth-bench">Price check: <strong>{formatMoney(price / durHours)}/hour</strong> for {durStr} of video. The median paid {catStats.category} coupon in our catalogue is <strong>{formatMoney(catStats.medianHourly)}/hour</strong> (n={catStats.sampleSize} paid deals, checked {updatedShort}).</p>
+                  )}
                   <h3 className="clx-worth-sub">What you get for the money</h3>
                   <p>
                     A low price means little if the teaching is weak.{" "}
@@ -796,25 +826,29 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                       <>You can also browse <a href={compareHubHref}>more {compareTopic.toLowerCase()} coupon deals</a>.</>
                     )}
                   </p>
-                  <div className="clx-worth-grid">
-                    <div className="clx-worth-pros">
-                      <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>Pros</h3>
-                      <ul>
-                        <li><span>✓</span>{discountPct > 0 ? `${discountPct}% off the normal price, and we checked it ourselves.` : "We checked the price ourselves."}</li>
-                        {typeof deal.rating === "number" && (<li><span>✓</span>Rated {deal.rating.toFixed(1)} out of 5 by students on {providerName}.</li>)}
-                        {typeof deal.students === "number" && (<li><span>✓</span>{deal.students.toLocaleString()} people have already enrolled.</li>)}
-                        <li><span>✓</span>{hasCertificate(deal) ? "Lifetime access, plus a certificate when you finish." : "Lifetime access to the lessons."}</li>
-                      </ul>
-                    </div>
-                    <div className="clx-worth-cons">
-                      <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>Cons</h3>
-                      <ul>
-                        {discountPct > 0 && (<li><span>!</span>The code can stop working without notice. If it does, expect to pay close to {formatMoney(originalPrice)}.</li>)}
-                        <li><span>!</span>Lifetime access is up to {deal.provider || "Udemy"}, and platform policies can change.</li>
-                        {deal.duration && (<li><span>!</span>The video runs {typeof deal.duration === "string" ? deal.duration : deal.duration}. Leave extra time for exercises and quizzes.</li>)}
-                      </ul>
-                    </div>
-                  </div>
+                  {(worthPros.length > 0 || worthCons.length > 0) && (
+                    <>
+                      <div className="clx-worth-grid">
+                        {worthPros.length > 0 && (
+                          <div className="clx-worth-pros">
+                            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>Pros</h3>
+                            <ul>
+                              {worthPros.map((item) => (<li key={item}><span>✓</span>{item}</li>))}
+                            </ul>
+                          </div>
+                        )}
+                        {worthCons.length > 0 && (
+                          <div className="clx-worth-cons">
+                            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" /></svg>Cons</h3>
+                            <ul>
+                              {worthCons.map((item) => (<li key={item}><span>!</span>{item}</li>))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                      <p className="clx-worth-caption">Pros and cons are taken from this course&apos;s syllabus and requirements as listed on {providerName}, checked {updatedShort}.</p>
+                    </>
+                  )}
                 </div>
               </div>
             </section>
@@ -1083,7 +1117,7 @@ export default function DealPage({ deal, relatedDeals = [], instructorImages = {
                   <div className="clx-author-name">Josh Smith</div>
                   <div className="clx-author-role">Udemy Coupon Specialist</div>
                   <p className="clx-author-bio">
-                    8+ years finding and verifying Udemy deals. Every CourseSpeak listing carries a checked date, and we never invent ratings or student counts.
+                    Checks every CourseSpeak deal against the live Udemy price before publishing. Every listing carries a checked date, and we never invent ratings or student counts.
                   </p>
                   <div className="clx-author-links">
                     <a href="/author/josh-smith" className="clx-author-link clx-author-link-primary">Full profile →</a>

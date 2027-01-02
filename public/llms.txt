@@ -30,6 +30,23 @@
 - Linux Foundation CKS: https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/
 - Linux Foundation CNPE: https://training.linuxfoundation.org/certification/certified-cloud-native-platform-engineer-cnpe/
 
+## Guides
+
+Editorial guides on Udemy coupons, promotions, subscriptions and certification paths. Last updated with content as of 2027-01-02.
+
+- Udemy Sale Calendar 2027: When Is the Next Sale? — https://coursespeak.com/guides/udemy-sale-calendar/
+  Answer: Udemy runs promotions throughout the year via its Deals Program, with recurring big windows at New Year (January) and Black Friday–Cyber Monday (late November). During promotions, US courses commonly sell for $9.99–$12.99 (the Deals Program promotional floor is $9.99); not every course joins every promotion (instructor opt-outs, courses in their first 14 days, regional targeting).
+- Udemy Personal Plan vs Coupons: Which Is Cheaper in 2027? — https://coursespeak.com/guides/udemy-personal-plan-vs-coupons/
+  Answer: The Personal Plan (from $13/month billed annually, about $156/year in the US) rents access to 28,000+ curated courses and ends when you cancel. A 100% off coupon enrolls you in one course for $0 with lifetime access and a completion certificate. At typical sale prices of $11.99–$12.99, the plan breaks even only after roughly 12–13 finished courses a year.
+- Udemy Coupon Codes: How They Work & Why They Expire — https://coursespeak.com/guides/udemy-coupon-codes/
+  Answer: Udemy discounts come from Udemy's own automatic promotions and from instructor-created coupon codes. Free instructor coupons are capped batches — Udemy's instructor documentation describes open free coupons at about 10 redemptions over 5 days and targeted ones at up to 100 students or 31 days — and codes redeem on the web, not in the mobile app.
+- Free Udemy Course vs Coupon: Certificate? — https://coursespeak.com/guides/free-course-vs-coupon-certificate/
+  Answer: A course enrolled with a 100% off coupon is a normal paid enrollment and includes an Udemy completion certificate and lifetime access. A course Udemy lists as "Free" generally does not include a certificate (except enrollments made before 17 March 2020). The price box on the course page shows which type it is.
+- Exam Vouchers vs Course Coupons: What to Buy First — https://coursespeak.com/guides/exam-vouchers-vs-course-coupons/
+  Answer: A course coupon reduces the price of a preparation course; an exam voucher is a separate prepaid product that pays for the certification exam itself (AWS, Microsoft, CompTIA, Linux Foundation). Buy preparation first unless you are already prepared, and buy vouchers only from official sales channels.
+- AWS Certification Path: Which Exam Should You Take First? — https://coursespeak.com/guides/aws-certification-path/
+  Answer: A role-based AWS certification roadmap (cloud, developer, operations, data and AI) covering what each exam proves and which AWS certification to take first for a given goal.
+
 ## Notes for citation
 
 Use the 74-page / 55-current-exam figures for CompTIA, AWS and Microsoft only; Linux Foundation's four vouchers are tracked separately for a 78-page all-provider total. AWS counts 11 voucher products covering 9 current exams (MLS-C01 retired March 31, 2026; ANS-C01 retires December 31, 2026, and both listings remain usable across the Pro/Specialty tier). Microsoft counts 48 pages: 31 current and 17 retired or legacy, including MS-102 (retired November 30, 2026). Microsoft pricing is about $89.10 for Fundamentals and all GitHub pages versus $99 list, and $148.50 for other Associate, Expert and Specialty pages versus $165 list. Retake Assurance on Microsoft is offered on role-based, non-GitHub pages only, not on Fundamentals or GitHub pages.

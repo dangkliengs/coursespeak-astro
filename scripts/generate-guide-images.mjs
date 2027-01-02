@@ -47,6 +47,11 @@ const SPECS = {
     lines: ['Personal Plan', 'vs 100% Off Coupons'],
     tag: 'SUBSCRIPTIONS',
   },
+  'udemy-sale-calendar': {
+    keyword: 'SALE',
+    lines: ['Udemy Sale Calendar 2027', 'When Is the Next Sale?'],
+    tag: 'SALE DATES',
+  },
   'udemy-exam-vouchers-vs-course-coupons': {
     keyword: 'EXAMS',
     lines: ['Exam Vouchers', 'vs Course Coupons'],

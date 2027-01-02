@@ -104,9 +104,14 @@ export function buildFAQs(deal: FAQSource): FAQ[] {
     });
   }
 
+  // Mirrors hasCertificate() in couponSections.ts: paid courses (including
+  // $0 coupon seats) certify; natively free courses do not.
+  const hasCert = (deal.price ?? 0) > 0 || (deal.originalPrice ?? 0) > 0;
   generated.push({
     q: `Will I get a certificate after completing ${title}?`,
-    a: `Yes. ${provider} gives you a certificate of completion when you finish, and you can add it to LinkedIn or your resume. You also keep access to any updates the instructor makes later.`
+    a: hasCert
+      ? `Yes. ${provider} gives you a certificate of completion when you finish, and you can add it to LinkedIn or your resume. You also keep access to any updates the instructor makes later.`
+      : `No. ${provider} does not offer certificates for courses that are natively free, so this enrollment won't include one. The lessons and lifetime access are the same — if you need a certificate, look for a coupon on a paid course instead.`
   });
 
   if (deal.rating) {
